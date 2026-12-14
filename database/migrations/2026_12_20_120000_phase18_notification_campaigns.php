@@ -55,7 +55,7 @@ return new class extends Migration
 
         Schema::create('notification_campaign_recipients', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('notification_campaign_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('notification_campaign_id')->constrained(indexName: 'notif_campaign_recipients_campaign_fk')->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->timestamps();
 

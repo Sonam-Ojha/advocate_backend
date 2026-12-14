@@ -95,7 +95,7 @@ return new class extends Migration
             $table->text('body');
             $table->timestamps();
 
-            $table->index(['support_ticket_id', 'is_internal', 'created_at']);
+            $table->index(['support_ticket_id', 'is_internal', 'created_at'], 'support_msgs_ticket_internal_created_idx');
         });
 
         Schema::create('support_ticket_attachments', function (Blueprint $table) {
