@@ -1,0 +1,35 @@
+<?php
+
+// Phase 14: messaging and groups (docs/MESSAGING_AND_COMMUNITY.md). Keys must match lang/hi/chat.php.
+return [
+    'unknown_person' => 'Former member',
+    'case_thread' => 'Case conversation',
+    'errors' => [
+        'not_allowed' => 'You cannot start a conversation with this person.',
+        'advocates_only' => 'Only advocates can do this.',
+        'daily_limit' => 'You have reached today\'s limit. Please try again tomorrow.',
+        'duplicate_id' => 'This message ID was already used in another conversation.',
+        'empty' => 'Write a message or attach a file.',
+        'reply_missing' => 'The message you are replying to is not in this conversation.',
+        'message_missing' => 'This message is not available.',
+        'cannot_edit' => 'You can edit only your own text messages.',
+        'edit_window' => 'Messages can be edited only for a short time after sending.',
+        'cannot_delete' => 'You cannot delete this message.',
+        'cannot_react' => 'You cannot react to this message.',
+        'cannot_forward' => 'This message cannot be forwarded.',
+        'forward_case' => 'Messages from a case conversation can be forwarded only within the same case.',
+        'cannot_pin' => 'You cannot pin messages in this conversation.',
+        'admins_only' => 'Only group admins can do this.',
+        'owner_only' => 'Only the group owner can do this.',
+        'use_transfer' => 'Use "Transfer ownership" to change the group owner.',
+        'owner_must_transfer' => 'Transfer ownership to another member before leaving the group.',
+        'cannot_remove' => 'You cannot remove this member.',
+        'closed' => 'This conversation is closed.',
+        'blocked' => 'You cannot send messages in this conversation.',
+        'chamber_admins_only' => 'Only chamber owners and admins can create a chamber group.',
+        'chamber_members_only' => 'Only members of this chamber can be added to its group.',
+        'invite_not_allowed' => 'You can invite only advocates you are connected with or share a chamber with.',
+        'group_full' => 'This group is full.',
+        'voice_one_file' => 'A voice message must contain exactly one audio file.',
+    ],
+];

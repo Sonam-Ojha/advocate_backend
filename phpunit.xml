@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="REDIS_PREFIX" value="legalworkspace_testing_"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <env name="DB_DATABASE" value=":memory:"/>
+        <env name="DB_URL" value=""/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="NOTIFY_MAIL_ENABLED" value="true"/>
+        <env name="NOTIFY_PUSH_ENABLED" value="false"/>
+        <env name="NOTIFY_SMS_ENABLED" value="false"/>
+        <env name="NOTIFY_WHATSAPP_ENABLED" value="false"/>
+        <env name="REMINDER_ADVOCATE_DAYS" value="4,3"/>
+        <env name="REMINDER_CLIENT_DAYS" value="2,1"/>
+        <env name="REMINDER_SEND_TIME" value="09:00"/>
+        <env name="AI_DRIVER" value="" force="true"/>
+        <env name="AI_FALLBACK_PROVIDERS" value="" force="true"/>
+        <env name="AI_MOCK_PROVIDER" value="true" force="true"/>
+        <env name="ANTHROPIC_API_KEY" value="" force="true"/>
+        <env name="OPENAI_API_KEY" value="" force="true"/>
+        <env name="OPENAI_MODEL" value="" force="true"/>
+        <env name="OLLAMA_MODEL" value="" force="true"/>
+        <env name="OLLAMA_BASE_URL" value="http://localhost:11434" force="true"/>
+        <env name="FEATURE_AI_ASSISTANT" value="true" force="true"/>
+        <env name="FEATURE_BILLING" value="true" force="true"/>
+        <env name="FEATURE_NETWORK" value="true" force="true"/>
+        <env name="FEATURE_MESSAGING" value="true" force="true"/>
+        <env name="FEATURE_COMMUNITY" value="true" force="true"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>

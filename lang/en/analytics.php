@@ -1,0 +1,53 @@
+<?php
+
+// Phase 17 group D1: usage analytics, AI cost and business expenses (docs/BUSINESS_ANALYTICS.md).
+return [
+    'features' => [
+        'cases' => 'Cases',
+        'clients' => 'Clients',
+        'hearings' => 'Hearings and tasks',
+        'documents' => 'Documents',
+        'ai_assistant' => 'AI assistant',
+        'legal_knowledge' => 'Legal knowledge base',
+        'court_tracker' => 'Court tracker',
+        'chat' => 'Chat',
+        'groups' => 'Groups',
+        'community' => 'Community',
+        'network' => 'Networking',
+        'case_referrals' => 'Case referrals',
+        'finance' => 'Finance',
+        'dashboard_customization' => 'Dashboard customization',
+        'search' => 'Universal search',
+    ],
+    'expense_categories' => [
+        'hosting' => 'Hosting',
+        'database' => 'Database',
+        'storage' => 'Storage',
+        'ai_providers' => 'AI providers',
+        'sms' => 'SMS',
+        'email' => 'Email',
+        'whatsapp' => 'WhatsApp',
+        'payment_gateway_fees' => 'Payment gateway fees',
+        'software_subscriptions' => 'Software subscriptions',
+        'marketing' => 'Marketing',
+        'other' => 'Other',
+    ],
+    'messages' => [
+        'expense_recorded' => 'Expense recorded.',
+        'expense_voided' => 'Expense voided. It stays in the history.',
+        'expense_replaced' => 'Correction saved: the old entry was voided and the new one added.',
+        'price_saved' => 'AI price saved. It is used for estimates only.',
+        'infrastructure_saved' => 'Infrastructure estimate saved.',
+        'rate_ended' => 'End date saved.',
+        'settings_saved' => 'Cost alert thresholds saved.',
+    ],
+    'errors' => [
+        'range_order' => 'The start date must be on or before the end date.',
+        'range_too_long' => 'Choose a range of at most :days days.',
+        'expense_voided' => 'This expense has already been voided.',
+        'price_overlap' => 'Another price for this provider and model already covers these dates.',
+        'end_before_start' => 'The end date cannot be before the start date.',
+    ],
+    'district_unavailable' => 'District is not collected in profiles, so district-wise figures are not available.',
+    'profit_disclaimer' => 'Estimated figures from recorded payments and expenses. Not audited financial statements.',
+];

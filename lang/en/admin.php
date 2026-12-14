@@ -1,0 +1,58 @@
+<?php
+
+// Phase 16: Super Admin console (lang/hi/admin.php keeps identical keys).
+return [
+    'errors' => [
+        'web_only' => 'The admin console is available on the website only.',
+        'access_required' => 'You do not have access to the admin console.',
+        'session_required' => 'Sign in to the admin console to continue.',
+        'permission_denied' => 'Your admin role does not allow this action.',
+        'reauth_required' => 'Enter your password again to continue.',
+        'reauth_failed' => 'That password is not correct.',
+        'permission_not_held' => 'You cannot grant or remove a permission you do not have.',
+        'preset_role' => 'Built-in roles cannot be deleted.',
+        'role_in_use' => 'This role is assigned to admins. Give them another role first.',
+        'owner_protected' => 'The Owner Admin cannot be changed here.',
+        'owner_only' => 'Only the Owner Admin can do this.',
+        'not_yourself' => 'You cannot change your own admin access.',
+        'not_yourself_benefit' => 'You cannot grant or change access, limits, coupons or features for your own account.',
+        'transfer_target' => 'Ownership can move only to another active admin.',
+        'invite_advocates_only' => 'Only an active advocate account with a verified email address can be invited.',
+        'already_admin' => 'This account already has admin access.',
+        'invitation_closed' => 'This invitation is no longer open.',
+        'password_required' => 'Set a password for your account before accepting admin access.',
+    ],
+    'messages' => [
+        'reauthenticated' => 'Confirmed. You can continue.',
+        'session_ended' => 'You have left the admin console.',
+        'role_saved' => 'Role saved.',
+        'role_deleted' => 'Role deleted.',
+        'admin_created' => 'Admin account created. They set their password with "Forgot password".',
+        'admin_updated' => 'Admin access updated.',
+        'invited' => 'Invitation sent.',
+        'invitation_cancelled' => 'Invitation cancelled.',
+        'invitation_accepted' => 'You now have access to the admin console on the website.',
+        'invitation_rejected' => 'Invitation declined.',
+        'ownership_transferred' => 'Ownership transferred.',
+    ],
+    'roles' => [
+        'presets' => [
+            'super_admin' => 'Super Admin',
+            'support_admin' => 'Support Admin',
+            'verification_admin' => 'Verification Admin',
+            'community_moderator' => 'Community Moderator',
+            'finance_admin' => 'Finance Admin',
+            'content_manager' => 'Content Manager',
+            'technical_admin' => 'Technical Admin',
+        ],
+        'preset_descriptions' => [
+            'super_admin' => 'Every console permission. Cannot change the Owner Admin.',
+            'support_admin' => 'Support tickets, feedback and help for advocates and clients.',
+            'verification_admin' => 'Reviews advocate verification requests.',
+            'community_moderator' => 'Reports, community content and restrictions.',
+            'finance_admin' => 'Plans, subscriptions, payments and complimentary access.',
+            'content_manager' => 'Announcements, help pages, policies and the legal library.',
+            'technical_admin' => 'AI providers, feature control and court data settings.',
+        ],
+    ],
+];

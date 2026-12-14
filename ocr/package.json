@@ -1,0 +1,14 @@
+{
+  "name": "legalworkspace-ocr",
+  "private": true,
+  "description": "Local OCR helper for the Laravel backend (tesseract.js, English + Hindi). Called by the tesseract-js OCR engine.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/hin": "^1.0.0",
+    "tesseract.js": "^6.0.1"
+  }
+}

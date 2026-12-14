@@ -1,0 +1,35 @@
+<?php
+
+// Chambers and junior advocate management (Phase 08). Keys must match lang/hi/chambers.php (tested).
+return [
+    'practice_unavailable' => 'You no longer have access to this practice. Choose another practice.',
+    'not_found' => 'Chamber not found.',
+    'permission_denied' => 'Your role in this practice does not allow this action.',
+    'chamber_created' => 'Chamber created.',
+    'chamber_updated' => 'Chamber details saved.',
+    'owner_cannot_leave' => 'The chamber owner cannot leave the chamber.',
+    'owner_locked' => 'The chamber owner\'s role and access cannot be changed.',
+    'cannot_change_self' => 'You cannot change your own role or remove yourself. Use "Leave chamber" instead.',
+    'member_updated' => 'Member updated.',
+    'member_removed' => 'Member removed. Their work was reassigned.',
+    'left' => 'You left the chamber. Your work there was reassigned to the owner.',
+    'role_saved' => 'Role permissions saved.',
+    'role_reset' => 'Role permissions reset to the defaults.',
+    'role_not_editable' => 'The owner\'s permissions cannot be changed.',
+    'invitation_sent' => 'Invitation sent.',
+    'invitation_cancelled' => 'Invitation cancelled.',
+    'invitation_not_pending' => 'This invitation has already been answered or cancelled.',
+    'invitation_expired' => 'This invitation has expired. Ask the chamber to invite you again.',
+    'invitation_accepted' => 'You joined the chamber.',
+    'invitation_rejected' => 'Invitation declined.',
+    'invitations_advocates_only' => 'Only advocates can join chambers.',
+    'assignment_saved' => 'Assignment saved.',
+    'validation' => [
+        'contact' => 'Enter a mobile number with country code (for example +919876543210) or an email address.',
+        'already_member' => 'This person is already a member of the chamber.',
+        'already_invited' => 'This person already has a pending invitation to the chamber.',
+        'senior_needs_manager' => 'Only the owner or members who manage members can invite a senior advocate.',
+        'not_a_member' => 'Choose an active member of this practice.',
+        'reassign_self' => 'Choose someone other than the member being removed.',
+    ],
+];
