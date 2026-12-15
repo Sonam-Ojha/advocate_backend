@@ -135,7 +135,7 @@ class InvitedClientRegistrationTest extends TestCase
 
         // No invitation.
         $this->postJson('/api/v1/auth/register/email', $this->emailForm('walk-in@example.test', null))->assertForbidden()
-            ->assertJsonPath('code', 'client_registration_disabled');
+            ->assertJsonPath('code', 'client_invitation_required');
         // An unknown or malformed link.
         $this->postJson('/api/v1/auth/register/email', $this->emailForm('walk-in@example.test', str_repeat('x', 48)))->assertNotFound()
             ->assertJsonPath('code', 'invitation_invalid');
@@ -215,7 +215,7 @@ class InvitedClientRegistrationTest extends TestCase
         $this->assertNull($invitation->refresh()->accepted_at);
     }
 
-    public function test_with_registration_open_the_invitation_is_still_checked_and_accepted_and_plain_sign_ups_work(): void
+    public function test_with_registration_open_the_invitation_is_still_checked_and_plain_client_sign_ups_are_refused(): void
     {
         config(['legalworkspace.auth.client_self_registration' => true]);
         [, $record, $token] = $this->invited();
@@ -226,9 +226,11 @@ class InvitedClientRegistrationTest extends TestCase
             ->assertJsonPath('data.invitation.accepted', false);
         $this->assertNull($record->refresh()->user_id); // waits for the verified address, as while closed
 
+        // Owner rule 2026-12-15: the client switch no longer opens plain client sign-ups; an invitation is always needed.
         $this->app['auth']->forgetGuards();
-        $this->postJson('/api/v1/auth/register/email', $this->emailForm('someone@example.test', null))->assertCreated()
-            ->assertJsonMissingPath('data.invitation');
+        $this->postJson('/api/v1/auth/register/email', $this->emailForm('someone@example.test', null))->assertForbidden()
+            ->assertJsonPath('code', 'client_invitation_required');
+        $this->assertDatabaseMissing('users', ['email' => 'someone@example.test']);
     }
 
     public function test_an_existing_client_account_still_accepts_an_invitation_while_registration_is_closed(): void

@@ -4,6 +4,7 @@ namespace Tests\Feature\Referrals;
 
 use App\Enums\PaymentStatus;
 use App\Enums\PlatformReferralStatus;
+use App\Enums\PlatformRole;
 use App\Enums\ReferralQualificationRule;
 use App\Enums\ReferralRewardStatus;
 use App\Models\Payment;
@@ -12,6 +13,7 @@ use App\Models\ReferralCampaign;
 use App\Models\ReferralReward;
 use App\Models\User;
 use App\Services\Billing\Trials;
+use App\Services\Referrals\PlatformReferrals;
 use App\Services\Referrals\ReferralRewards;
 use App\Services\Referrals\ReferralRules;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -195,7 +197,9 @@ class ReferralQualificationTest extends TestCase
         // Clients are not eligible referees by default.
         $this->enableProgram();
         $referrer = $this->advocate();
-        $client = $this->registerWith($this->codeOf($referrer), ['role' => 'client', 'name' => 'Ravi']);
+        // Clients register only from an invitation (no referral code on that form): attribute the code directly.
+        $client = $this->makeUser(PlatformRole::Client, ['name' => 'Ravi']);
+        app(PlatformReferrals::class)->attribute($client, $this->codeOf($referrer));
         $client->forceFill(['phone' => '+919000000002', 'phone_verified_at' => now()])->save();
 
         $this->qualify();

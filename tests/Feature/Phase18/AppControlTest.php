@@ -119,15 +119,19 @@ class AppControlTest extends TestCase
             'password' => $password, 'password_confirmation' => $password, 'device_name' => 'Pixel'];
         $this->postJson('/api/v1/auth/register/email', $form('advocate', 'a@example.test'))->assertForbidden()
             ->assertJsonPath('code', 'advocate_registration_disabled');
+        // A client without an invitation is refused whatever the switch says (invited clients: InvitedClientRegistrationTest).
         $this->postJson('/api/v1/auth/register/email', $form('client', 'c@example.test'))->assertForbidden()
-            ->assertJsonPath('code', 'client_registration_disabled');
+            ->assertJsonPath('code', 'client_invitation_required');
 
         // Opening again is not critical (no re-auth needed).
-        $this->asAdmin($admin, reauth: false)->putJson('/api/v1/admin/app-settings/registration', ['values' => ['clients' => true], 'reason' => 'Open'])->assertOk();
+        $this->asAdmin($admin, reauth: false)->putJson('/api/v1/admin/app-settings/registration', ['values' => ['advocates' => true, 'clients' => true], 'reason' => 'Open'])->assertOk();
         $this->app['auth']->forgetGuards();
         $this->flushSession();
         unset($this->defaultHeaders['Origin'], $this->defaultHeaders['Referer'], $this->defaultHeaders['X-CSRF-TOKEN']);
-        $this->postJson('/api/v1/auth/register/email', $form('client', 'c@example.test'))->assertCreated();
+        $this->postJson('/api/v1/auth/register/email', $form('advocate', 'a@example.test'))->assertCreated();
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/v1/auth/register/email', $form('client', 'c@example.test'))->assertForbidden()
+            ->assertJsonPath('code', 'client_invitation_required');
     }
 
     public function test_permissions_and_validation(): void

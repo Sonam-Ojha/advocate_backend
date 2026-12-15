@@ -142,8 +142,8 @@ class AuthEventTrackingTest extends TestCase
     public function test_registration_counts_as_a_successful_sign_in(): void
     {
         $this->postJson('/api/v1/auth/register/email', [
-            'name' => 'New Client', 'email' => 'new@example.test', 'password' => $p = $this->strongPassword(),
-            'password_confirmation' => $p, 'role' => 'client',
+            'name' => 'New Advocate', 'email' => 'new@example.test', 'password' => $p = $this->strongPassword(),
+            'password_confirmation' => $p, 'role' => 'advocate',
         ])->assertCreated();
 
         $event = $this->events(AuthEventType::LoginSucceeded)[0];

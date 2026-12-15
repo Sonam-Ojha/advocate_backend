@@ -53,17 +53,19 @@ class EmailAuthTest extends TestCase
         $this->assertSame('Pixel test', $user->tokens()->first()->name);
     }
 
-    public function test_client_registration_creates_no_practice_and_no_advocate_profile(): void
+    public function test_a_client_cannot_self_register_without_an_invitation(): void
     {
+        // Owner rule 2026-12-15: clients register only from their advocate's invitation, even with client sign-up switched on.
+        config(['legalworkspace.auth.client_self_registration' => true]);
         $password = $this->strongPassword();
 
         $this->postJson('/api/v1/auth/register/email', [
             'name' => 'Ravi Kumar', 'email' => 'ravi@example.test', 'role' => 'client',
             'password' => $password, 'password_confirmation' => $password,
-        ])->assertCreated()
-            ->assertJsonPath('data.user.roles', ['client'])
-            ->assertJsonPath('data.user.advocate_profile', null);
+        ])->assertForbidden()
+            ->assertJsonPath('code', 'client_invitation_required');
 
+        $this->assertSame(0, User::count());
         $this->assertSame(0, Organization::count());
     }
 

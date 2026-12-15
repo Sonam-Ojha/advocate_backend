@@ -32,8 +32,10 @@ use Illuminate\Validation\ValidationException;
  * It is checked before the account is made (open, client record active and unlinked, the email or OTP-verified mobile number it was
  * sent to). When the registration OTP proved the invited number it is accepted in the same transaction, so the link is used once; an
  * email match is not proof of the mailbox (#196): the account is made, a verification code goes to the address and the client accepts
- * after verifying (`data.invitation.requires = email_verification`). A client with a valid invitation may register while client
- * self-registration is closed; everyone else is refused as before.
+ * after verifying (`data.invitation.requires = email_verification`).
+ *
+ * Owner rule 2026-12-15: self-registration is for advocates only. A client registers only with a valid invitation from their
+ * advocate (`client_invitation_required` otherwise), whether or not the console's client sign-up switch is on.
  */
 class RegisterController extends Controller
 {
@@ -116,9 +118,6 @@ class RegisterController extends Controller
     }
 
     /**
-     * Phase 18 (D6): the console switches (database, cached), with the .env values as the fallback. A client with a checked
-     * invitation is not self-registering and is let through; nobody else is.
-     */
     /** Clients register in the mobile app only (owner rule 2026-12-14, #198): refused before anything is made. */
     private function ensureSurface(Request $request, PlatformRole $role): void
     {
@@ -133,8 +132,10 @@ class RegisterController extends Controller
         if ($role === PlatformRole::Advocate && ! $settings->registrationOpen(PlatformRole::Advocate)) {
             ApiAbort::with(__('auth_api.advocate_registration_disabled'), 'advocate_registration_disabled', 403);
         }
-        if ($role === PlatformRole::Client && $invitation === null && ! $settings->registrationOpen(PlatformRole::Client)) {
-            ApiAbort::with(__('platform.client_registration_disabled'), 'client_registration_disabled', 403);
+        // Owner rule 2026-12-15: clients never self-register. A client account is made only from an advocate's case invitation
+        // (checked above), whatever the console's client sign-up switch says.
+        if ($role === PlatformRole::Client && $invitation === null) {
+            ApiAbort::with(__('auth_api.client_invitation_required'), 'client_invitation_required', 403);
         }
     }
 

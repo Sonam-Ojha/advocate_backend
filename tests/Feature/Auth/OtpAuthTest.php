@@ -48,7 +48,7 @@ class OtpAuthTest extends TestCase
         $this->postJson('/api/v1/auth/otp/send', ['phone' => '9876543210', 'purpose' => 'register'])->assertOk();
 
         $this->postJson('/api/v1/auth/register/mobile', [
-            'phone' => '9876543210', 'code' => '000000', 'name' => 'Wrong Code', 'role' => 'client',
+            'phone' => '9876543210', 'code' => '000000', 'name' => 'Wrong Code', 'role' => 'advocate',
         ])->assertUnprocessable()->assertJsonValidationErrors('code');
         $this->assertSame(0, User::count());
 

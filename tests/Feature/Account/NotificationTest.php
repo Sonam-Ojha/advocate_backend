@@ -36,12 +36,12 @@ class NotificationTest extends TestCase
         $password = $this->strongPassword();
 
         $this->postJson('/api/v1/auth/register/email', [
-            'name' => 'New Client', 'email' => 'new@example.test', 'role' => 'client',
+            'name' => 'New Advocate', 'email' => 'new@example.test', 'role' => 'advocate',
             'password' => $password, 'password_confirmation' => $password, 'device_name' => 'Pixel',
-        ])->assertCreated();
+        ])->assertCreated(); // Clients register only from an invitation (InvitedClientRegistrationTest).
 
         $user = User::where('email', 'new@example.test')->firstOrFail();
-        Notification::assertSentTo($user, WelcomeNotification::class, fn ($n) => $n->kind() === 'account.welcome_client');
+        Notification::assertSentTo($user, WelcomeNotification::class, fn ($n) => $n->kind() === 'account.welcome_advocate');
         Notification::assertNotSentTo($user, NewDeviceSignInNotification::class);
     }
 
