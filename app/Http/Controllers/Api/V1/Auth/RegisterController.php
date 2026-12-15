@@ -82,7 +82,8 @@ class RegisterController extends Controller
 
         $client = null;
         $user = $this->register->handle($role, [
-            'name' => $request->validated('name'),
+            // An advocate may sign up with the mobile number only: a placeholder name until the profile step.
+            'name' => $request->validated('name') ?? __('auth_api.default_advocate_name'),
             'email' => $request->validated('email'),
             'phone' => $phone,
             'phone_verified' => true,

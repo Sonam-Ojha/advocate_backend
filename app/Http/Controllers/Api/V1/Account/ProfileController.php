@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Api\V1\Account;
 
+use App\Enums\OrganizationType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Account\UpdateAdvocateProfileRequest;
 use App\Http\Requests\Account\UpdatePasswordRequest;
 use App\Http\Requests\Account\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
+use App\Models\Organization;
 use App\Notifications\Account\PasswordChangedNotification;
 use App\Services\Auth\UserSessions;
 use App\Support\Api\ApiResponse;
@@ -25,6 +27,14 @@ class ProfileController extends Controller
         $data = $request->validated();
 
         if (array_key_exists('name', $data)) {
+            // An individual practice named after its owner (e.g. the placeholder from a mobile-only sign-up) follows the new name.
+            if ($data['name'] !== $user->name) {
+                Organization::query()
+                    ->where('owner_id', $user->id)
+                    ->where('type', OrganizationType::IndividualPractice)
+                    ->where('name', $user->name)
+                    ->update(['name' => $data['name']]);
+            }
             $user->name = $data['name'];
         }
         if (array_key_exists('email', $data) && $data['email'] !== $user->email) {

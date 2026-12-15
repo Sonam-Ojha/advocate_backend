@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\PlatformRole;
 use App\Enums\UserStatus;
+use App\Models\Organization;
 use App\Models\OtpCode;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,6 +42,39 @@ class OtpAuthTest extends TestCase
             ->assertJsonPath('data.user.roles', ['advocate']);
 
         $this->assertNotNull(User::first()->phone_verified_at);
+    }
+
+    public function test_an_advocate_signs_up_with_the_mobile_number_only_and_completes_the_profile_afterwards(): void
+    {
+        // Owner rule 2026-12-15: Create account asks only for the number and the OTP, even when verification is required.
+        config(['legalworkspace.auth.advocate_verification_required' => true]);
+        $this->postJson('/api/v1/auth/otp/send', ['phone' => '9876543210', 'purpose' => 'register'])->assertOk();
+
+        $token = $this->postJson('/api/v1/auth/register/mobile', [
+            'phone' => '9876543210', 'code' => $this->otpSender->lastCodeFor('+919876543210'), 'role' => 'advocate',
+        ])->assertCreated()
+            ->assertJsonPath('data.user.name', __('auth_api.default_advocate_name'))
+            ->assertJsonPath('data.user.roles', ['advocate'])
+            ->json('data.token');
+        $user = User::query()->sole();
+        $this->assertSame(__('auth_api.default_advocate_name'), Organization::query()->where('owner_id', $user->id)->sole()->name);
+
+        // The profile step: name, optional email, then the professional details.
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->patchJson('/api/v1/account/profile', ['name' => 'Meera Joshi', 'email' => 'meera@example.test'])
+            ->assertOk()->assertJsonPath('data.name', 'Meera Joshi')->assertJsonPath('data.email', 'meera@example.test');
+        $this->withToken($token)->patchJson('/api/v1/account/advocate-profile', ['enrollment_number' => 'D/123/2020', 'bar_council' => 'Bar Council of Delhi'])
+            ->assertOk()->assertJsonPath('data.advocate_profile.enrollment_number', 'D/123/2020');
+        // The practice named after the placeholder follows the real name.
+        $this->assertSame('Meera Joshi', Organization::query()->where('owner_id', $user->id)->sole()->name);
+    }
+
+    public function test_a_client_mobile_registration_still_needs_a_name(): void
+    {
+        $this->postJson('/api/v1/auth/otp/send', ['phone' => '9876543211', 'purpose' => 'register'])->assertOk();
+        $this->postJson('/api/v1/auth/register/mobile', [
+            'phone' => '9876543211', 'code' => $this->otpSender->lastCodeFor('+919876543211'), 'role' => 'client',
+        ])->assertUnprocessable()->assertJsonValidationErrors('name');
     }
 
     public function test_mobile_registration_rejects_a_wrong_code_and_registered_numbers(): void

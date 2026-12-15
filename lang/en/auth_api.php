@@ -12,6 +12,7 @@ return [
     'admin_web_only' => 'Administrators can sign in only through the web admin panel.',
     'client_app_only' => 'Clients use the mobile app. Sign in, register and reset your password in the app.',
     'client_invitation_required' => 'Clients register with the invitation link their advocate sent for their case. Please ask your advocate to invite you.',
+    'default_advocate_name' => 'Advocate',
     'reset_code_subject' => 'Your password reset code for :app',
     'reset_code_line' => 'Enter this code in the :app mobile app (Forgot password) to choose a new password:',
     'reset_code_expiry' => 'The code expires in :minutes minutes. If you did not ask for it, ignore this email; your password stays the same.',
