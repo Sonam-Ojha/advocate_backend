@@ -21,7 +21,6 @@ enum UsageFeature: string
     case Network = 'network';
     case CaseReferrals = 'case_referrals';
     case Finance = 'finance';
-    case DashboardCustomization = 'dashboard_customization';
     case Search = 'search';
 
     /** @return list<string> */

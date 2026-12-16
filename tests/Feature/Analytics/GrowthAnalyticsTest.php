@@ -190,7 +190,7 @@ class GrowthAnalyticsTest extends TestCase
 
         $data = $this->asAdmin($this->admin())->getJson('/api/v1/admin/analytics/features?from=2026-12-01&to=2026-12-12')->assertOk()->json('data');
         $f = collect($data['features'])->keyBy('feature');
-        $this->assertCount(15, $f);
+        $this->assertCount(14, $f);
         $this->assertSame(10, $f['cases']['events']);
         $this->assertSame(3, $f['cases']['user_days']);
         $this->assertSame(2, $f['cases']['users']);

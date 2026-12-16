@@ -51,7 +51,6 @@ class PreferencesTest extends TestCase
     {
         $this->getJson('/api/v1/account/preferences')->assertUnauthorized();
         $this->patchJson('/api/v1/account/preferences', ['theme' => 'dark'])->assertUnauthorized();
-        $this->postJson('/api/v1/account/preferences/reset', ['section' => 'all'])->assertUnauthorized();
         $this->patchJson('/api/v1/account/onboarding', ['action' => 'dismiss'])->assertUnauthorized();
     }
 
@@ -63,14 +62,12 @@ class PreferencesTest extends TestCase
 
         $this->assertSame('system', $data['theme']);
         $this->assertSame('default', $data['font_size']);
-        $this->assertTrue($data['dashboard']['is_default']);
         $this->assertSame(DashboardWidgets::ADVOCATE, array_column($data['dashboard']['widgets'], 'key'));
         foreach ($data['dashboard']['widgets'] as $widget) {
             $this->assertSame(['key', 'visible', 'available', 'module', 'reason'], array_keys($widget));
             $this->assertTrue($widget['visible']);
             $this->assertTrue($widget['available'], $widget['key']);
         }
-        $this->assertTrue($data['quick_actions']['is_default']);
         $this->assertSame(QuickActions::DEFAULT_SELECTION, $data['quick_actions']['selected']);
         $this->assertSame(QuickActions::CATALOGUE, array_column($data['quick_actions']['catalogue'], 'key'));
         $this->assertSame(['key' => 'record_income', 'available' => true, 'module' => null, 'reason' => null],
@@ -86,40 +83,51 @@ class PreferencesTest extends TestCase
         $web = $this->bearer($owner);
         $phone = $this->bearer($owner);
 
-        $this->withHeaders($web)->patchJson('/api/v1/account/preferences', [
-            'theme' => 'dark',
-            'font_size' => 'xlarge',
-            'dashboard' => ['widgets' => [
-                ['key' => 'pending_tasks', 'visible' => true],
-                ['key' => 'today_hearings', 'visible' => false],
-            ]],
-            'quick_actions' => ['selected' => ['record_income', 'new_case', 'ask_legal_ai']],
-        ])->assertOk()
+        $this->withHeaders($web)->patchJson('/api/v1/account/preferences', ['theme' => 'dark', 'font_size' => 'xlarge'])->assertOk()
             ->assertJsonPath('message', __('preferences.saved'))
             ->assertJsonPath('data.theme', 'dark')
-            ->assertJsonPath('data.font_size', 'xlarge')
-            ->assertJsonPath('data.dashboard.is_default', false)
-            ->assertJsonPath('data.quick_actions.selected', ['record_income', 'new_case', 'ask_legal_ai']);
-
-        $this->app['auth']->forgetGuards();
-        $data = $this->withHeaders($phone)->getJson('/api/v1/account/preferences')->assertOk()->json('data');
-        $keys = array_column($data['dashboard']['widgets'], 'key');
-        // The two widgets the advocate placed come first; every other widget is appended, visible.
-        $this->assertSame(['pending_tasks', 'today_hearings'], array_slice($keys, 0, 2));
-        $this->assertFalse($data['dashboard']['widgets'][1]['visible']);
-        $this->assertCount(count(DashboardWidgets::ADVOCATE), $keys);
-        $this->assertTrue($data['dashboard']['widgets'][2]['visible']);
+            ->assertJsonPath('data.font_size', 'xlarge');
 
         // auth/me carries theme and text size for start-up.
         $this->app['auth']->forgetGuards();
         $this->withHeaders($phone)->getJson('/api/v1/auth/me')->assertOk()
             ->assertJsonPath('data.preferences', ['theme' => 'dark', 'font_size' => 'xlarge']);
-
-        // The advocate dashboard follows the selection and its order.
-        $this->app['auth']->forgetGuards();
-        $actions = $this->withHeaders($phone)->getJson('/api/v1/dashboard/advocate')->assertOk()->json('data.quick_actions');
-        $this->assertSame(['record_income', 'new_case', 'ask_legal_ai'], array_column($actions, 'key'));
         $this->assertSame(1, UserPreference::query()->count());
+    }
+
+    public function test_the_dashboard_layout_and_quick_actions_cannot_be_customized(): void
+    {
+        $owner = $this->practiceOwner();
+        $headers = $this->bearer($owner);
+
+        // A layout or quick-action selection in the body is ignored; only theme and text size are saved.
+        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', [
+            'theme' => 'dark',
+            'dashboard' => ['widgets' => [['key' => 'pending_tasks', 'visible' => true], ['key' => 'today_hearings', 'visible' => false]]],
+            'quick_actions' => ['selected' => ['record_income']],
+        ])->assertOk()
+            ->assertJsonPath('data.theme', 'dark')
+            ->assertJsonPath('data.quick_actions.selected', QuickActions::DEFAULT_SELECTION);
+        $this->assertNull(UserPreference::query()->first()->dashboard);
+        $this->assertNull(UserPreference::query()->first()->quick_actions);
+
+        // A layout stored before the feature was removed is not applied.
+        UserPreference::query()->first()->update([
+            'dashboard' => ['widgets' => [['key' => 'chambers', 'visible' => false]]],
+            'quick_actions' => ['selected' => ['add_task']],
+        ]);
+        $this->app['auth']->forgetGuards();
+        $data = $this->withHeaders($headers)->getJson('/api/v1/account/preferences')->assertOk()->json('data');
+        $this->assertSame(DashboardWidgets::ADVOCATE, array_column($data['dashboard']['widgets'], 'key'));
+        $this->assertSame([true], array_values(array_unique(array_column($data['dashboard']['widgets'], 'visible'))));
+        $this->assertSame(QuickActions::DEFAULT_SELECTION, $data['quick_actions']['selected']);
+
+        $this->app['auth']->forgetGuards();
+        $actions = $this->withHeaders($headers)->getJson('/api/v1/dashboard/advocate')->assertOk()->json('data.quick_actions');
+        $this->assertSame(QuickActions::DEFAULT_SELECTION, array_column($actions, 'key'));
+
+        // The reset endpoint is gone.
+        $this->withHeaders($headers)->postJson('/api/v1/account/preferences/reset', ['section' => 'all'])->assertNotFound();
     }
 
     public function test_auth_me_reports_default_preferences(): void
@@ -138,26 +146,6 @@ class PreferencesTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors(['theme' => __('preferences.errors.theme')]);
         $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', ['font_size' => 'huge'])
             ->assertUnprocessable()->assertJsonValidationErrors(['font_size']);
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', ['dashboard' => ['widgets' => [['key' => 'weather', 'visible' => true]]]])
-            ->assertUnprocessable()->assertJsonValidationErrors(['dashboard.widgets.0.key' => __('preferences.errors.unknown_widget')]);
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', ['dashboard' => ['widgets' => [
-            ['key' => 'notifications', 'visible' => true], ['key' => 'notifications', 'visible' => false],
-        ]]])->assertUnprocessable()->assertJsonValidationErrors(['dashboard.widgets.0.key']);
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', ['dashboard' => ['widgets' => [['key' => 'notifications']]]])
-            ->assertUnprocessable()->assertJsonValidationErrors(['dashboard.widgets.0.visible']);
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', ['quick_actions' => ['selected' => ['launch_rocket']]])
-            ->assertUnprocessable()->assertJsonValidationErrors(['quick_actions.selected.0' => __('preferences.errors.unknown_action')]);
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', ['quick_actions' => ['selected' => ['new_case', 'new_case']]])
-            ->assertUnprocessable()->assertJsonValidationErrors(['quick_actions.selected.0']);
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', ['quick_actions' => ['order' => ['new_case']]])
-            ->assertUnprocessable();
-
-        // Hindi messages for a Hindi reader.
-        $this->withHeaders($headers + ['Accept-Language' => 'hi'])
-            ->patchJson('/api/v1/account/preferences', ['dashboard' => ['widgets' => [['key' => 'weather', 'visible' => true]]]])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['dashboard.widgets.0.key' => __('preferences.errors.unknown_widget', [], 'hi')]);
-
         $this->assertSame(0, UserPreference::query()->count());
     }
 
@@ -171,14 +159,6 @@ class PreferencesTest extends TestCase
         $this->assertSame([], $data['quick_actions']['catalogue']);
         $this->assertSame('client', $data['onboarding']['role']);
 
-        // Advocate widgets and actions do not exist for a client.
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', ['dashboard' => ['widgets' => [['key' => 'active_cases', 'visible' => true]]]])
-            ->assertUnprocessable()->assertJsonValidationErrors(['dashboard.widgets.0.key']);
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', ['quick_actions' => ['selected' => ['new_case']]])
-            ->assertUnprocessable();
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', [
-            'theme' => 'light', 'dashboard' => ['widgets' => [['key' => 'my_fees', 'visible' => false]]],
-        ])->assertOk()->assertJsonPath('data.theme', 'light')->assertJsonPath('data.dashboard.widgets.0.key', 'my_fees');
     }
 
     public function test_the_super_admin_has_display_preferences_only(): void
@@ -191,46 +171,6 @@ class PreferencesTest extends TestCase
             ->assertJsonPath('data.quick_actions.catalogue', [])
             ->assertJsonPath('data.onboarding.role', 'admin')
             ->assertJsonPath('data.onboarding.steps', []);
-    }
-
-    public function test_unknown_stored_keys_are_dropped_and_new_widgets_appended(): void
-    {
-        $owner = $this->practiceOwner();
-        UserPreference::query()->create(['user_id' => $owner->id, 'dashboard' => ['widgets' => [
-            ['key' => 'retired_widget', 'visible' => true], ['key' => 'chambers', 'visible' => false],
-        ]], 'quick_actions' => ['selected' => ['retired_action', 'add_task']]]);
-
-        $data = $this->withHeaders($this->bearer($owner))->getJson('/api/v1/account/preferences')->assertOk()->json('data');
-        $this->assertSame('chambers', $data['dashboard']['widgets'][0]['key']);
-        $this->assertFalse($data['dashboard']['widgets'][0]['visible']);
-        $this->assertNotContains('retired_widget', array_column($data['dashboard']['widgets'], 'key'));
-        $this->assertCount(count(DashboardWidgets::ADVOCATE), $data['dashboard']['widgets']);
-        $this->assertSame(['add_task'], $data['quick_actions']['selected']);
-    }
-
-    public function test_reset_restores_each_section(): void
-    {
-        $owner = $this->practiceOwner();
-        $headers = $this->bearer($owner);
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', [
-            'theme' => 'dark', 'font_size' => 'large',
-            'dashboard' => ['widgets' => [['key' => 'chambers', 'visible' => false]]],
-            'quick_actions' => ['selected' => ['add_task']],
-        ])->assertOk();
-
-        $this->withHeaders($headers)->postJson('/api/v1/account/preferences/reset', ['section' => 'dashboard'])->assertOk()
-            ->assertJsonPath('message', __('preferences.reset'))
-            ->assertJsonPath('data.dashboard.is_default', true)
-            ->assertJsonPath('data.quick_actions.selected', ['add_task'])
-            ->assertJsonPath('data.theme', 'dark');
-        $this->withHeaders($headers)->postJson('/api/v1/account/preferences/reset', ['section' => 'quick_actions'])->assertOk()
-            ->assertJsonPath('data.quick_actions.is_default', true)
-            ->assertJsonPath('data.quick_actions.selected', QuickActions::DEFAULT_SELECTION);
-        $this->withHeaders($headers)->postJson('/api/v1/account/preferences/reset', ['section' => 'all'])->assertOk()
-            ->assertJsonPath('data.theme', 'system')
-            ->assertJsonPath('data.font_size', 'default');
-        $this->withHeaders($headers)->postJson('/api/v1/account/preferences/reset', ['section' => 'everything'])
-            ->assertUnprocessable()->assertJsonValidationErrors(['section' => __('preferences.errors.section')]);
     }
 
     public function test_availability_follows_the_members_chamber_permissions(): void
@@ -327,13 +267,11 @@ class PreferencesTest extends TestCase
         $this->assertSame('feature_off', $this->widgets($client)['unread_messages']['reason']);
     }
 
-    public function test_unavailable_widgets_may_stay_in_the_layout(): void
+    public function test_unavailable_widgets_stay_in_the_layout_locked(): void
     {
         config(['legalworkspace.features.billing' => false]);
-        $headers = $this->bearer($this->practiceOwner());
 
-        $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', ['dashboard' => ['widgets' => [['key' => 'pending_fees', 'visible' => true]]]])
-            ->assertOk()
-            ->assertJsonPath('data.dashboard.widgets.0', ['key' => 'pending_fees', 'visible' => true, 'available' => false, 'module' => 'billing', 'reason' => 'feature_off']);
+        $this->assertSame(['key' => 'pending_fees', 'visible' => true, 'available' => false, 'module' => 'billing', 'reason' => 'feature_off'],
+            $this->widgets($this->bearer($this->practiceOwner()))['pending_fees']);
     }
 }

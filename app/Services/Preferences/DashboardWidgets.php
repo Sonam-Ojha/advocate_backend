@@ -85,38 +85,15 @@ class DashboardWidgets
     }
 
     /**
-     * The stored layout cleaned against the registry: unknown and repeated keys dropped, widgets
-     * missing from it appended (visible) in registry order. null = the default layout.
+     * Every widget of the role in registry order, visible, with its availability (the dashboard is not customizable).
      *
-     * @param  array<int, mixed>|null  $stored
-     * @return array<int, array{key: string, visible: bool}>
-     */
-    public function layout(string $role, ?array $stored): array
-    {
-        $keys = $this->keys($role);
-        $layout = [];
-        foreach ($stored ?? [] as $row) {
-            $key = is_array($row) ? ($row['key'] ?? null) : null;
-            if (is_string($key) && in_array($key, $keys, true) && ! isset($layout[$key])) {
-                $layout[$key] = ['key' => $key, 'visible' => (bool) ($row['visible'] ?? true)];
-            }
-        }
-        foreach ($keys as $key) {
-            $layout[$key] ??= ['key' => $key, 'visible' => true];
-        }
-
-        return array_values($layout);
-    }
-
-    /**
-     * @param  array<int, mixed>|null  $stored
      * @return array<int, array{key: string, visible: bool, available: bool, module: string|null, reason: string|null}>
      */
-    public function describe(Capabilities $can, ?array $stored): array
+    public function describe(Capabilities $can): array
     {
         return array_map(
-            fn (array $row) => [...$row, ...$this->availability($row['key'], $can)],
-            $this->layout($can->role, $stored),
+            fn (string $key) => ['key' => $key, 'visible' => true, ...$this->availability($key, $can)],
+            $this->keys($can->role),
         );
     }
 }

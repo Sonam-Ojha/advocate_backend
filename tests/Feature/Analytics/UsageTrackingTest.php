@@ -191,7 +191,7 @@ class UsageTrackingTest extends TestCase
         $this->assertSame('chat', FeatureRouteMap::featureFor('api.v1.chat.messages.index')?->value);
         $this->assertSame('legal_knowledge', FeatureRouteMap::featureFor('api.v1.ai.library.show')?->value);
         $this->assertSame('search', FeatureRouteMap::featureFor('api.v1.search')?->value);
-        $this->assertSame('dashboard_customization', FeatureRouteMap::featureFor('api.v1.account.preferences.reset')?->value);
+        $this->assertNull(FeatureRouteMap::featureFor('api.v1.account.preferences.update'));
         $this->assertNull(FeatureRouteMap::featureFor('api.v1.chat.heartbeat'));
         $this->assertNull(FeatureRouteMap::featureFor('api.v1.chat.unread'));
         $this->assertNull(FeatureRouteMap::featureFor('api.v1.account.notifications.index'));

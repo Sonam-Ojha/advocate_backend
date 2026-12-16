@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 /**
  * Route name → product feature for the usage counters (Phase 17, D14). The longest matching prefix wins; a route that matches
  * nothing (account, auth, notifications, admin console, polling) is not counted. Only the route name is read, never the
- * parameters, query or body (the one exception: whether a preferences change touches the dashboard layout or quick actions).
+ * parameters, query or body.
  */
 final class FeatureRouteMap
 {
@@ -58,13 +58,6 @@ final class FeatureRouteMap
     {
         if ($routeName === null || $routeName === '' || in_array($routeName, self::IGNORED, true)) {
             return null;
-        }
-        if ($routeName === 'api.v1.account.preferences.reset') {
-            return UsageFeature::DashboardCustomization;
-        }
-        if ($routeName === 'api.v1.account.preferences.update') {
-            return $request !== null && ($request->has('dashboard') || $request->has('quick_actions'))
-                ? UsageFeature::DashboardCustomization : null;
         }
 
         if (self::$sorted === null) {

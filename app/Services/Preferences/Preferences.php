@@ -10,9 +10,9 @@ use App\Models\UserPreference;
 use App\Services\Practice\PracticeContext;
 
 /**
- * Reads and changes a user's preferences (Phase 15, D2–D6): theme, text size, dashboard layout,
- * quick actions and onboarding state. The row is made on the first change; until then every
- * section is the default. Only registry keys are ever stored (the controller validates them).
+ * Reads and changes a user's preferences (Phase 15, D2–D6): theme, text size and onboarding state. The row is made on the
+ * first change. The dashboard is fixed (owner rule 2026-12-16): every widget of the role in registry order and the role's
+ * default quick actions, each with the server's availability.
  */
 class Preferences
 {
@@ -48,26 +48,22 @@ class Preferences
     {
         $can = $this->capabilities->for($user);
         $row = $this->row($user);
-        $dashboard = $row?->dashboard['widgets'] ?? null;
-        $selected = $row?->quick_actions['selected'] ?? null;
 
         return [
             ...$this->display($user),
             'dashboard' => [
-                'widgets' => $this->widgets->describe($can, is_array($dashboard) ? $dashboard : null),
-                'is_default' => ! is_array($dashboard),
+                'widgets' => $this->widgets->describe($can),
             ],
             'quick_actions' => [
-                'selected' => $this->actions->selection($can->role, is_array($selected) ? $selected : null),
+                'selected' => $this->actions->defaults($can->role),
                 'catalogue' => $this->actions->catalogue($can),
-                'is_default' => ! is_array($selected),
             ],
             'onboarding' => $this->onboarding->payload($can, $row?->onboarding),
         ];
     }
 
     /**
-     * The advocate's quick actions in their order, each with its availability (dashboard payload).
+     * The advocate's quick actions (the role's defaults), each with its availability (dashboard payload).
      *
      * @param  PracticeContext|false|null  $practice  the dashboard's own context (false = resolve it)
      * @return array<int, array{key: string, available: bool, module: string|null, reason: string|null}>
@@ -75,18 +71,13 @@ class Preferences
     public function quickActions(User $user, PracticeContext|false|null $practice = false): array
     {
         $can = $this->capabilities->for($user, $practice);
-        $selected = $this->row($user)?->quick_actions['selected'] ?? null;
 
-        return array_map(
-            fn (string $key) => $this->actions->describe($key, $can),
-            $this->actions->selection($can->role, is_array($selected) ? $selected : null),
-        );
+        return array_map(fn (string $key) => $this->actions->describe($key, $can), $this->actions->defaults($can->role));
     }
 
     /** @param  array<string, mixed>  $data  validated PATCH body */
     public function update(User $user, array $data): void
     {
-        $role = CapabilityResolver::roleOf($user);
         $row = $this->row($user) ?? new UserPreference(['user_id' => $user->id]);
 
         if (isset($data['theme'])) {
@@ -94,36 +85,6 @@ class Preferences
         }
         if (isset($data['font_size'])) {
             $row->font_size = FontSizePreference::from($data['font_size']);
-        }
-        if (isset($data['dashboard']['widgets'])) {
-            // Stored as sent (validated keys); missing widgets are appended when read.
-            $row->dashboard = ['widgets' => array_map(
-                fn (array $widget) => ['key' => (string) $widget['key'], 'visible' => (bool) $widget['visible']],
-                array_values($data['dashboard']['widgets']),
-            )];
-        }
-        if (isset($data['quick_actions']) && array_key_exists('selected', $data['quick_actions'])) {
-            $row->quick_actions = ['selected' => $this->actions->selection($role, (array) $data['quick_actions']['selected'])];
-        }
-        $this->save($user, $row);
-    }
-
-    /** POST /account/preferences/reset: dashboard | quick_actions | all (theme, text size, layout, actions). */
-    public function reset(User $user, string $section): void
-    {
-        $row = $this->row($user);
-        if ($row === null) {
-            return;
-        }
-        if ($section === 'dashboard' || $section === 'all') {
-            $row->dashboard = null;
-        }
-        if ($section === 'quick_actions' || $section === 'all') {
-            $row->quick_actions = null;
-        }
-        if ($section === 'all') {
-            $row->theme = ThemePreference::System;
-            $row->font_size = FontSizePreference::Default;
         }
         $this->save($user, $row);
     }

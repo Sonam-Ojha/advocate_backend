@@ -37,7 +37,7 @@ class Phase15TranslationsTest extends TestCase
             $this->assertNotEmpty($english);
             $this->assertSame($english, $this->shape(require lang_path("hi/{$file}.php")), $file);
         }
-        $this->assertNotSame(__('preferences.errors.unknown_widget', [], 'en'), __('preferences.errors.unknown_widget', [], 'hi'));
+        $this->assertNotSame(__('preferences.errors.theme', [], 'en'), __('preferences.errors.theme', [], 'hi'));
         $this->assertNotSame(__('search.errors.query_required', [], 'en'), __('search.errors.query_required', [], 'hi'));
     }
 }

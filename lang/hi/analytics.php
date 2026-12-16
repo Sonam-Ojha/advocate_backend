@@ -16,7 +16,6 @@ return [
         'network' => 'नेटवर्किंग',
         'case_referrals' => 'केस रेफ़रल',
         'finance' => 'वित्त',
-        'dashboard_customization' => 'डैशबोर्ड अनुकूलन',
         'search' => 'सार्वभौमिक खोज',
     ],
     'expense_categories' => [

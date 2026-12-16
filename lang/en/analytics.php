@@ -16,7 +16,6 @@ return [
         'network' => 'Networking',
         'case_referrals' => 'Case referrals',
         'finance' => 'Finance',
-        'dashboard_customization' => 'Dashboard customization',
         'search' => 'Universal search',
     ],
     'expense_categories' => [

@@ -68,22 +68,6 @@ class QuickActions
         return ['key' => $key, ...$check];
     }
 
-    /**
-     * The stored selection cleaned against the registry (unknown keys dropped, no duplicates);
-     * null = the default selection.
-     *
-     * @param  array<int, mixed>|null  $stored
-     * @return array<int, string>
-     */
-    public function selection(string $role, ?array $stored): array
-    {
-        if ($stored === null) {
-            return $this->defaults($role);
-        }
-
-        return array_values(array_unique(array_filter($stored, fn ($key) => is_string($key) && in_array($key, $this->keys($role), true))));
-    }
-
     /** @return array<int, array{key: string, available: bool, module: string|null, reason: string|null}> */
     public function catalogue(Capabilities $can): array
     {

@@ -161,10 +161,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('email/verify', [EmailVerificationController::class, 'verify'])
             ->middleware('throttle:email-verify')->name('email.verify');
 
-        // Phase 15: theme, text size, dashboard layout, quick actions and onboarding (every role, own account only).
+        // Phase 15: theme, text size and onboarding (every role, own account only). The dashboard is fixed: no layout or quick-action editing.
         Route::get('preferences', [PreferencesController::class, 'show'])->name('preferences.show');
         Route::patch('preferences', [PreferencesController::class, 'update'])->name('preferences.update');
-        Route::post('preferences/reset', [PreferencesController::class, 'reset'])->name('preferences.reset');
         Route::patch('onboarding', [PreferencesController::class, 'onboarding'])->name('onboarding.update');
     });
 
