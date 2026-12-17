@@ -60,7 +60,7 @@ class PreferencesTest extends TestCase
 
         $data = $this->withHeaders($this->bearer($owner))->getJson('/api/v1/account/preferences')->assertOk()->json('data');
 
-        $this->assertSame('system', $data['theme']);
+        $this->assertSame('light', $data['theme']);
         $this->assertSame('default', $data['font_size']);
         $this->assertSame(DashboardWidgets::ADVOCATE, array_column($data['dashboard']['widgets'], 'key'));
         foreach ($data['dashboard']['widgets'] as $widget) {
@@ -135,7 +135,7 @@ class PreferencesTest extends TestCase
         $client = $this->makeUser(PlatformRole::Client);
 
         $this->withHeaders($this->bearer($client))->getJson('/api/v1/auth/me')->assertOk()
-            ->assertJsonPath('data.preferences', ['theme' => 'system', 'font_size' => 'default']);
+            ->assertJsonPath('data.preferences', ['theme' => 'light', 'font_size' => 'default']);
     }
 
     public function test_unknown_or_repeated_keys_and_bad_values_are_refused_with_translated_messages(): void

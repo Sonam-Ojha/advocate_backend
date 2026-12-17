@@ -215,9 +215,9 @@ class PeoplePayloads
     }
 
     /** @return array<string, mixed> */
-    public function deletionRequest(AccountDeletionRequest $request, bool $admin = false): array
+    public function deletionRequest(AccountDeletionRequest $request): array
     {
-        $payload = [
+        return [
             'uuid' => $request->uuid,
             'status' => $request->status->value,
             'reason' => $request->reason,
@@ -227,12 +227,5 @@ class PeoplePayloads
             'cancelled_at' => $request->cancelled_at?->toIso8601String(),
             'erases_data' => false,
         ];
-        if ($admin) {
-            $payload['role'] = $request->role;
-            $payload['account'] = $request->user === null ? null : $this->account($request->user);
-            $payload['decided_by'] = $request->decider === null ? null : ['uuid' => $request->decider->uuid, 'name' => $request->decider->name];
-        }
-
-        return $payload;
     }
 }

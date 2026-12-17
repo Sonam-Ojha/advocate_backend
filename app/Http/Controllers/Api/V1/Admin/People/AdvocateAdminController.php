@@ -43,14 +43,30 @@ class AdvocateAdminController extends PeopleAdminController
         return $this->directory->advocates($filters);
     }
 
-    /** GET /api/v1/admin/advocates — search (name, email, phone, enrollment number), status, verification, access, joined dates. */
+    /** GET /api/v1/admin/advocates — search (name, email, phone, enrollment number), status, verification, access, joined dates; plus the count per verification state. */
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate($this->filterRules());
         $page = $this->query($filters)->paginate(Paginated::perPage($request));
         $access = $this->directory->accessStatuses(collect($page->items()));
 
-        return ApiResponse::success(Paginated::make($page, fn (User $u) => $this->payloads->advocateRow($u, $access[$u->id] ?? null)));
+        return ApiResponse::success([
+            ...Paginated::make($page, fn (User $u) => $this->payloads->advocateRow($u, $access[$u->id] ?? null)),
+            'verification_counts' => $this->verificationCounts($filters),
+        ]);
+    }
+
+    /**
+     * Advocates per verification state under the other filters (the counts of the list's verification tabs).
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{all: int, unverified: int, pending: int, verified: int}
+     */
+    private function verificationCounts(array $filters): array
+    {
+        $count = fn (?string $state): int => $this->query([...$filters, 'verification' => $state])->count();
+
+        return ['all' => $count(null), 'unverified' => $count('unverified'), 'pending' => $count('pending'), 'verified' => $count('verified')];
     }
 
     /** GET /api/v1/admin/advocates/{user} */

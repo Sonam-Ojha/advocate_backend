@@ -23,9 +23,6 @@ return [
         'not_verified' => 'This advocate is not verified.',
         'no_open_request' => 'You have no verification request under review.',
         'deletion_admin' => 'This account cannot request deletion here. Contact the platform team.',
-        'deletion_pending' => 'You already have a deletion request under review.',
-        'deletion_closed' => 'This deletion request is already closed.',
-        'no_pending_deletion' => 'You have no deletion request under review.',
     ],
     'messages' => [
         'suspended' => 'Account suspended. It has been signed out everywhere.',
@@ -34,8 +31,6 @@ return [
         'note_added' => 'Note added.',
         'bulk_done' => ':done of :total accounts updated.',
         'restricted' => 'Restriction added.',
-        'deletion_approved' => 'Request approved. The account is deactivated; no data was erased.',
-        'deletion_declined' => 'Request declined.',
         'verification_approved' => 'Verification approved.',
         'verification_rejected' => 'Verification rejected.',
         'verification_info_requested' => 'The advocate has been asked for more documents.',
@@ -43,7 +38,6 @@ return [
         'verification_submitted' => 'Your verification request has been sent. The platform team checks it by hand.',
         'verification_resubmitted' => 'Documents added. Your request is back with the reviewer.',
         'verification_cancelled' => 'Verification request cancelled.',
-        'deletion_requested' => 'Your request has been sent. The platform team will review it.',
-        'deletion_cancelled' => 'Deletion request cancelled.',
+        'deletion_requested' => 'Your account is closed and you are signed out. Your records are kept; contact support about your data.',
     ],
 ];

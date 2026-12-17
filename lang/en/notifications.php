@@ -329,11 +329,6 @@ return [
         'restored' => ['title' => 'Account restored', 'body' => 'Your account is active again. You can sign in as usual.'],
         'sessions_revoked' => ['title' => 'Signed out everywhere', 'body' => 'The platform team signed your account out on all devices. Sign in again to continue.'],
     ],
-    'deletion' => [
-        // Phase 16 group A
-        'approved' => ['title' => 'Account deletion request approved', 'body' => 'Your account has been deactivated as you asked. Contact support if you need anything about your data.'],
-        'declined' => ['title' => 'Account deletion request declined', 'body' => 'Your account deletion request was declined. Open your account settings to see the reply.'],
-    ],
     'features' => [
         // Phase 16 group B
     ],

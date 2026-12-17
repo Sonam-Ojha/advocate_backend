@@ -29,10 +29,8 @@ Route::middleware('permission:'.Permission::AccessAdvocatePortal->value)->prefix
 // ── User side: account deletion request (advocates and clients; admin accounts are refused by the service). ──
 Route::middleware('permission:'.Permission::AccessAdvocatePortal->value.'|'.Permission::AccessClientPortal->value)
     ->prefix('account/deletion-request')->name('account.deletion-request.')->group(function () {
-        Route::get('/', [DeletionRequestController::class, 'show'])->name('show');
         Route::post('/', [DeletionRequestController::class, 'store'])
             ->middleware('throttle:'.max(1, (int) config('legalworkspace.people.deletion.requests_per_hour', 5)).',60')->name('store');
-        Route::post('cancel', [DeletionRequestController::class, 'cancel'])->name('cancel');
     });
 
 Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(function () {
@@ -41,11 +39,6 @@ Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(
         Route::get('/', 'index')->middleware('admin:advocates.view')->name('index');
         Route::get('export', 'export')->middleware(['admin:advocates.export', 'admin.reauth'])->name('export');
         Route::post('bulk', 'bulk')->middleware(['admin:advocates.suspend', 'admin.reauth'])->name('bulk');
-        Route::get('deletion-requests', 'deletionRequests')->middleware('admin:advocates.view')->name('deletion-requests.index');
-        Route::post('deletion-requests/{deletion}/approve', 'approveDeletion')->whereUuid('deletion')
-            ->middleware(['admin:advocates.edit', 'admin.reauth'])->name('deletion-requests.approve');
-        Route::post('deletion-requests/{deletion}/decline', 'declineDeletion')->whereUuid('deletion')
-            ->middleware('admin:advocates.edit')->name('deletion-requests.decline');
         Route::get('{user}', 'show')->whereUuid('user')->middleware('admin:advocates.view')->name('show');
         Route::post('{user}/suspend', 'suspend')->whereUuid('user')->middleware(['admin:advocates.suspend', 'admin.reauth'])->name('suspend');
         Route::post('{user}/restore', 'restore')->whereUuid('user')->middleware(['admin:advocates.suspend', 'admin.reauth'])->name('restore');
@@ -72,11 +65,6 @@ Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(
         Route::get('/', 'index')->middleware('admin:clients.view')->name('index');
         Route::get('export', 'export')->middleware(['admin:clients.export', 'admin.reauth'])->name('export');
         Route::post('bulk', 'bulk')->middleware(['admin:clients.suspend', 'admin.reauth'])->name('bulk');
-        Route::get('deletion-requests', 'deletionRequests')->middleware('admin:clients.view')->name('deletion-requests.index');
-        Route::post('deletion-requests/{deletion}/approve', 'approveDeletion')->whereUuid('deletion')
-            ->middleware(['admin:clients.edit', 'admin.reauth'])->name('deletion-requests.approve');
-        Route::post('deletion-requests/{deletion}/decline', 'declineDeletion')->whereUuid('deletion')
-            ->middleware('admin:clients.edit')->name('deletion-requests.decline');
         Route::get('{user}', 'show')->whereUuid('user')->middleware('admin:clients.view')->name('show');
         Route::post('{user}/suspend', 'suspend')->whereUuid('user')->middleware(['admin:clients.suspend', 'admin.reauth'])->name('suspend');
         Route::post('{user}/restore', 'restore')->whereUuid('user')->middleware(['admin:clients.suspend', 'admin.reauth'])->name('restore');

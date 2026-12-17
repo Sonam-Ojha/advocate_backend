@@ -49,9 +49,6 @@ class AdminDashboard
                 'approved_in_range' => DB::table('advocate_verification_requests')->where('status', 'approved')->whereBetween('updated_at', $range)->count(),
             ];
         }
-        if ($can('advocates.edit') || $can('clients.edit')) {
-            $sections['deletion'] = ['pending' => DB::table('account_deletion_requests')->where('status', 'pending')->count()];
-        }
         if ($can('support.view')) {
             $sections['support'] = [
                 'open' => DB::table('support_tickets')->whereIn('status', ['open', 'assigned', 'in_progress'])->count(),

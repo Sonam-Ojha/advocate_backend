@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Hidden(['id', 'user_id'])]
 class UserPreference extends Model
 {
+    /** A new row starts on the light theme (the product default; the column's own default is older). */
+    protected $attributes = ['theme' => 'light'];
+
     /**
      * @return array<string, string>
      */

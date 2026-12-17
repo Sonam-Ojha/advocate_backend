@@ -44,6 +44,10 @@ class AdvocateManagementTest extends TestCase
         $this->assertSame(1, $row['clients']);
         $this->assertSame('none', $row['access_status']);
         $this->assertFalse($row['has_admin_access']);
+        // The verification tabs' counts: one verified and one unverified (suspended) advocate.
+        $list->assertJsonPath('data.verification_counts', ['all' => 2, 'unverified' => 1, 'pending' => 0, 'verified' => 1]);
+        $this->getJson('/api/v1/admin/advocates?status=suspended&verification=verified')->assertJsonPath('data.pagination.total', 0)
+            ->assertJsonPath('data.verification_counts', ['all' => 1, 'unverified' => 1, 'pending' => 0, 'verified' => 0]);
 
         $this->getJson('/api/v1/admin/advocates?search=4242')->assertOk()
             ->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.uuid', $verified->uuid);

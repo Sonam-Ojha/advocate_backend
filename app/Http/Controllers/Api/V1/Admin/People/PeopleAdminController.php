@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers\Api\V1\Admin\People;
 
-use App\Enums\DeletionRequestStatus;
 use App\Enums\PlatformRole;
 use App\Http\Controllers\Controller;
-use App\Models\AccountDeletionRequest;
 use App\Models\User;
 use App\Services\Admin\AdminAudit;
 use App\Services\People\AccountDeletions;
@@ -13,7 +11,6 @@ use App\Services\People\AccountStatus;
 use App\Services\People\PeopleDirectory;
 use App\Services\People\PeoplePayloads;
 use App\Support\Api\ApiResponse;
-use App\Support\Api\Paginated;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Shared admin actions on advocate and client accounts (Phase 16, group A): suspend, restore, sign out everywhere, internal
- * notes, bulk actions, CSV export and deletion requests. Subclasses name the role and the permission module. Account-level
+ * notes, bulk actions and CSV export. Subclasses name the role and the permission module. Account-level
  * data only (D7); every action is audited by AccountStatus / AccountDeletions with its reason.
  */
 abstract class PeopleAdminController extends Controller
@@ -162,42 +159,6 @@ abstract class PeopleAdminController extends Controller
         }, $this->module().'-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'Cache-Control' => 'no-store']);
     }
 
-    /** GET …/deletion-requests?status= — deletion requests of this role. */
-    public function deletionRequests(Request $request): JsonResponse
-    {
-        $data = $request->validate(['status' => ['nullable', Rule::enum(DeletionRequestStatus::class)]]);
-        $base = AccountDeletionRequest::query()->where('role', $this->role()->value);
-        $page = (clone $base)->with(['user', 'decider'])
-            ->when($data['status'] ?? null, fn (Builder $q, $status) => $q->where('status', $status))
-            ->orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")->orderByDesc('id')
-            ->paginate(Paginated::perPage($request));
-
-        return ApiResponse::success([
-            ...Paginated::make($page, fn (AccountDeletionRequest $r) => $this->payloads->deletionRequest($r, admin: true)),
-            'counts' => (clone $base)->selectRaw('status, COUNT(*) as total')->groupBy('status')->pluck('total', 'status')->map(fn ($n) => (int) $n),
-        ]);
-    }
-
-    /** POST …/deletion-requests/{request}/approve {response?} — deactivates the account; no data is erased. */
-    public function approveDeletion(Request $request, string $deletion): JsonResponse
-    {
-        $data = $request->validate(['response' => ['nullable', 'string', 'max:1000']]);
-        $row = $this->deletion($deletion);
-        $this->deletions->approve($row, $request->user(), $data['response'] ?? null, $this->module());
-
-        return ApiResponse::success($this->payloads->deletionRequest($row->fresh(['user', 'decider']), admin: true), __('admin_people.messages.deletion_approved'));
-    }
-
-    /** POST …/deletion-requests/{request}/decline {response} — the response is shown to the account holder. */
-    public function declineDeletion(Request $request, string $deletion): JsonResponse
-    {
-        $data = $request->validate(['response' => ['required', 'string', 'min:3', 'max:1000']]);
-        $row = $this->deletion($deletion);
-        $this->deletions->decline($row, $request->user(), $data['response'], $this->module());
-
-        return ApiResponse::success($this->payloads->deletionRequest($row->fresh(['user', 'decider']), admin: true), __('admin_people.messages.deletion_declined'));
-    }
-
     /** Spreadsheet formula injection guard (same rule as the audit export). */
     public function cell(mixed $value): string
     {
@@ -235,10 +196,5 @@ abstract class PeopleAdminController extends Controller
     protected function reason(Request $request): string
     {
         return trim((string) $request->validate(['reason' => ['required', 'string', 'min:3', 'max:1000']])['reason']);
-    }
-
-    private function deletion(string $uuid): AccountDeletionRequest
-    {
-        return AccountDeletionRequest::query()->with('user')->where('role', $this->role()->value)->where('uuid', $uuid)->firstOrFail();
     }
 }

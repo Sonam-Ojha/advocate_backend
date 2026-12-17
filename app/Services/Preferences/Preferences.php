@@ -38,7 +38,7 @@ class Preferences
         $row = $this->row($user);
 
         return [
-            'theme' => ($row?->theme ?? ThemePreference::System)->value,
+            'theme' => ($row?->theme ?? ThemePreference::Light)->value,
             'font_size' => ($row?->font_size ?? FontSizePreference::Default)->value,
         ];
     }
