@@ -31,8 +31,8 @@ use Illuminate\Support\Facades\DB;
  *    event again.
  *
  * A successful payment activates or renews the subscription (group A's Subscriptions::activate() with the plan version
- * the payment bought; an upgrade replaces the running period at once), confirms the coupon and writes the invoice. A
- * failed payment changes no access and gives the coupon back. Refund and dispute events go to PaymentRefunds /
+ * the payment bought; an upgrade replaces the running period at once) and writes the invoice. A
+ * failed payment changes no access. Refund and dispute events go to PaymentRefunds /
  * PaymentDisputes inside the same transaction.
  */
 class PaymentWebhooks
@@ -64,7 +64,6 @@ class PaymentWebhooks
         private readonly BillingNotices $notices,
         private readonly Money $money,
         private readonly BillingSettings $settings,
-        private readonly CouponEngine $coupons,
         private readonly PaymentRefunds $refunds,
         private readonly PaymentDisputes $disputes,
     ) {}
@@ -175,7 +174,6 @@ class PaymentWebhooks
             'cancelled_at' => null,
             'paid_at' => now(),
         ])->save();
-        $this->coupons->confirm($payment);
 
         $plan = $payment->plan;
         $version = $payment->planVersion ?? $plan->currentVersion();
@@ -238,7 +236,6 @@ class PaymentWebhooks
             'amount_minor' => $payment->amount_minor,
             'currency' => $payment->currency,
             'gateway' => $payment->gateway,
-            'coupon' => $payment->coupon_code,
         ], fn ($v) => $v !== null));
         if ($payment->amount_minor > 0) {
             $this->notices->send($user, 'payment_received', [
@@ -258,7 +255,6 @@ class PaymentWebhooks
             'failure_code' => $event->failureCode ?? 'payment_failed',
             'failed_at' => now(),
         ])->save();
-        $this->coupons->release($payment, 'failed');
 
         $this->audit->record(BillingAuditType::PaymentFailed, $payment->user, null, [
             'payment' => $payment->uuid,

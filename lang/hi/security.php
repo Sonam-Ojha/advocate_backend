@@ -1,18 +1,10 @@
 <?php
 
-// Phase 19 (docs/PHASE_19_PLAN.md D1–D4): two-factor, sessions and security alerts. Keys must match lang/en/security.php.
+// Phase 19 (docs/PHASE_19_PLAN.md D1–D4): sessions and security alerts. Keys must match lang/en/security.php.
 return [
     'errors' => [
-        'two_factor_setup_required' => 'एडमिन कंसोल खोलने के लिए दो-चरणीय सत्यापन सेट करें।',
-        'two_factor_required' => 'एडमिन कंसोल खोलने के लिए अपने ऑथेंटिकेटर ऐप का कोड दर्ज करें।',
-        'two_factor_locked' => 'लगातार बहुत अधिक गलत कोड। अपने किसी रिकवरी कोड से साइन इन करें, या ओनर एडमिन से अपना टू-फ़ैक्टर रीसेट करवाएँ।',
-        'two_factor_invalid_code' => 'यह कोड सही नहीं है। अपने डिवाइस का समय जाँचें और सबसे नया कोड आज़माएँ।',
-        'two_factor_already_enabled' => 'इस खाते के लिए दो-चरणीय सत्यापन पहले से चालू है।',
-        'two_factor_setup_missing' => 'पहले दो-चरणीय सत्यापन सेटअप शुरू करें।',
-        'owner_only' => 'यह केवल ओनर एडमिन कर सकते हैं।',
         'not_yourself' => 'आप यह अपने ही खाते के लिए नहीं कर सकते।',
         'owner_protected' => 'ओनर एडमिन को कोई दूसरा एडमिन नहीं बदल सकता।',
-        'admin_not_found' => 'एडमिन नहीं मिला।',
         'session_ended' => 'यह सत्र समाप्त कर दिया गया है। कृपया फिर से साइन इन करें।',
         'session_not_found' => 'सत्र नहीं मिला।',
         'alert_not_found' => 'अलर्ट नहीं मिला।',
@@ -22,10 +14,6 @@ return [
         'target_is_admin' => 'एडमिन खातों के सत्र एडमिन सत्र सूची में प्रबंधित होते हैं।',
     ],
     'messages' => [
-        'two_factor_next' => 'पासवर्ड सही है। आगे बढ़ने के लिए दो-चरणीय सत्यापन पूरा करें।',
-        'two_factor_enabled' => 'दो-चरणीय सत्यापन चालू है। अपने रिकवरी कोड सुरक्षित जगह रखें।',
-        'recovery_codes_regenerated' => 'नए रिकवरी कोड बनाए गए। पुराने कोड अब काम नहीं करेंगे।',
-        'two_factor_reset' => 'दो-चरणीय सत्यापन रीसेट कर दिया गया। एडमिन अगली बार साइन इन करते समय इसे फिर से सेट करेंगे।',
         'session_ended' => 'सत्र समाप्त किया गया।',
         'alert_acknowledged' => 'अलर्ट स्वीकार किया गया।',
         'alert_resolved' => 'अलर्ट हल किया गया।',

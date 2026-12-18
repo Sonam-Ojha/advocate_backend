@@ -2,8 +2,6 @@
 
 namespace Tests\Feature\Billing\Phase17Payments;
 
-use App\Enums\CouponType;
-use App\Models\Coupon;
 use App\Models\Payment;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
@@ -13,21 +11,6 @@ use Illuminate\Testing\TestResponse;
 /** Phase 17 group B fixtures (use with AuthTestHelpers, PracticeTestHelpers, BillingTestHelpers, AdminTestHelpers). */
 trait Phase17PaymentsHelpers
 {
-    /** @param  array<string, mixed>  $attributes */
-    protected function coupon(array $attributes = []): Coupon
-    {
-        return Coupon::query()->create([
-            'code' => 'SAVE'.strtoupper(bin2hex(random_bytes(3))),
-            'name' => 'Test coupon',
-            'type' => CouponType::Percent,
-            'value' => 10,
-            'purchase_type' => 'any',
-            'max_per_user' => 1,
-            'is_active' => true,
-            ...$attributes,
-        ]);
-    }
-
     /** @param  array<string, mixed>  $body */
     protected function startCheckout(User $advocate, SubscriptionPlan $plan, array $body = [], array $headers = []): TestResponse
     {

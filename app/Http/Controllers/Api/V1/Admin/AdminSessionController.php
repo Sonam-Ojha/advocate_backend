@@ -29,9 +29,7 @@ class AdminSessionController extends Controller
 
         return ApiResponse::success([
             ...(array) $this->access->summary($user),
-            // Phase 19 (D2): this route also answers while the two-factor step is open (`admin:pending`).
             'session_active' => $this->session->valid($request, $user, touch: false),
-            'two_factor' => $this->session->twoFactorState($request, $user),
             'reauth_fresh' => $this->session->recentlyReauthenticated($request),
             'reauth_minutes' => (int) config('legalworkspace.admin.reauth_minutes', 10),
             'idle_minutes' => (int) config('legalworkspace.admin.session_idle_minutes', 30),

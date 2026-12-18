@@ -4,7 +4,7 @@ namespace Tests\Unit;
 
 use Tests\TestCase;
 
-/** Phase 14: English and Hindi chat, community and moderation messages keep identical keys and placeholders. */
+/** Phase 14: English and Hindi chat and community messages keep identical keys and placeholders. */
 class Phase14TranslationsTest extends TestCase
 {
     /**
@@ -30,14 +30,14 @@ class Phase14TranslationsTest extends TestCase
         return $shape;
     }
 
-    public function test_chat_community_and_moderation_messages_have_the_same_keys_and_placeholders(): void
+    public function test_chat_and_community_messages_have_the_same_keys_and_placeholders(): void
     {
-        foreach (['chat', 'community', 'moderation'] as $file) {
+        foreach (['chat', 'community'] as $file) {
             $english = $this->shape(require lang_path("en/{$file}.php"));
             $this->assertNotEmpty($english);
             $this->assertSame($english, $this->shape(require lang_path("hi/{$file}.php")), $file);
         }
-        foreach (['messages', 'community', 'moderation'] as $group) {
+        foreach (['messages', 'community'] as $group) {
             $this->assertSame(
                 $this->shape((require lang_path('en/notifications.php'))[$group]),
                 $this->shape((require lang_path('hi/notifications.php'))[$group]),

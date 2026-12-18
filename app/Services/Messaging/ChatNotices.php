@@ -15,7 +15,7 @@ use App\Services\Notifications\Notifier;
  * Chat and community notifications (Phase 14) through the Notifier. A new chat message is a push
  * notification only (the chat has its own unread counts), naming the sender or the group and
  * **never containing the message text**; muted conversations send nothing. Group and community
- * events (invitations, join requests, comments, replies, follows, moderation) use category
+ * events (invitations, join requests, comments, replies, follows) use category
  * `community` on the reader's own channels.
  */
 class ChatNotices

@@ -9,7 +9,6 @@ use App\Enums\UserStatus;
 use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\Account\WelcomeNotification;
-use App\Services\Referrals\PlatformReferrals;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -24,7 +23,7 @@ use Illuminate\Support\Str;
 class RegisterUser
 {
     /**
-     * @param  array{name: string, email?: string|null, phone?: string|null, password?: string|null, locale: string, phone_verified?: bool, enrollment_number?: string|null, bar_council?: string|null, referral_code?: string|null}  $data
+     * @param  array{name: string, email?: string|null, phone?: string|null, password?: string|null, locale: string, phone_verified?: bool, enrollment_number?: string|null, bar_council?: string|null}  $data
      * @param  (\Closure(User): void)|null  $inTransaction  runs with the new account before the commit (Phase 18: claiming a client
      *                                                      invitation); an exception rolls the account back
      */
@@ -72,16 +71,6 @@ class RegisterUser
         });
 
         $user->notify(new WelcomeNotification($role));
-
-        // Phase 17 (D13): platform referral attribution. Silent and never blocking: an unknown code or a closed program is
-        // ignored, and an unexpected failure is reported without failing the registration.
-        if (is_string($data['referral_code'] ?? null) && $data['referral_code'] !== '') {
-            try {
-                app(PlatformReferrals::class)->attribute($user, $data['referral_code']);
-            } catch (\Throwable $e) {
-                report($e);
-            }
-        }
 
         return $user;
     }

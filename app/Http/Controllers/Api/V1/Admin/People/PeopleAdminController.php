@@ -180,7 +180,6 @@ abstract class PeopleAdminController extends Controller
             'account' => $this->payloads->account($user),
             'has_admin_access' => $this->accounts->isAdmin($user),
             'sign_in_events' => $this->payloads->signInEvents($user),
-            'moderation' => $this->payloads->moderation($user),
             'notes' => $this->payloads->notes($user),
             'audit' => $this->payloads->auditEntries($user),
             'deletion_request' => $deletion === null ? null : $this->payloads->deletionRequest($deletion),

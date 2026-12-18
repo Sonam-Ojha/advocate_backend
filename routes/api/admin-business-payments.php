@@ -1,14 +1,13 @@
 <?php
 
 /*
-| Phase 17 group B (Super Admin): transactions, refunds, disputes, reconciliation, coupons, invoices, provider status,
+| Phase 17 group B (Super Admin): transactions, refunds, disputes, reconciliation, invoices, provider status,
 | billing / tax and reminder settings. Required from routes/api/admin.php; every route uses `admin:<module>.<action>` +
 | `throttle:admin-api`; refunds, exports and settings writes add `admin.reauth`. Account-level data only, contacts masked.
 | Contract: docs/PAYMENT_ARCHITECTURE.md, docs/BILLING_AND_INVOICES.md.
 */
 
 use App\Http\Controllers\Api\V1\Admin\Business\BillingConfigAdminController;
-use App\Http\Controllers\Api\V1\Admin\Business\CouponAdminController;
 use App\Http\Controllers\Api\V1\Admin\Business\InvoiceAdminController;
 use App\Http\Controllers\Api\V1\Admin\Business\PaymentAdminController;
 use App\Http\Controllers\Api\V1\Admin\Business\RefundAdminController;
@@ -34,17 +33,6 @@ Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(
         Route::post('{payment}/reconcile', [PaymentAdminController::class, 'reconcile'])->whereUuid('payment')->middleware('admin:payments.edit')->name('reconcile');
         Route::post('{payment}/refunds', [RefundAdminController::class, 'store'])->whereUuid('payment')->middleware(['admin:payments.refund', 'admin.reauth'])->name('refunds.store');
         Route::post('{payment}/disputes', [RefundAdminController::class, 'storeDispute'])->whereUuid('payment')->middleware('admin:payments.edit')->name('disputes.store');
-    });
-
-    // ── Coupons (D10) ──
-    Route::prefix('coupons')->name('coupons.')->controller(CouponAdminController::class)->group(function () {
-        Route::get('/', 'index')->middleware('admin:coupons.view')->name('index');
-        Route::get('usage', 'totals')->middleware('admin:coupons.view')->name('usage');
-        Route::post('/', 'store')->middleware('admin:coupons.edit')->name('store');
-        Route::get('{coupon}', 'show')->whereUuid('coupon')->middleware('admin:coupons.view')->name('show');
-        Route::patch('{coupon}', 'update')->whereUuid('coupon')->middleware('admin:coupons.edit')->name('update');
-        Route::post('{coupon}/status', 'status')->whereUuid('coupon')->middleware('admin:coupons.edit')->name('status');
-        Route::get('{coupon}/redemptions', 'redemptions')->whereUuid('coupon')->middleware('admin:coupons.view')->name('redemptions');
     });
 
     // ── Invoices (D12) ──

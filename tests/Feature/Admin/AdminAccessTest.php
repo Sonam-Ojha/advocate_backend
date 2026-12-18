@@ -11,7 +11,6 @@ use App\Models\PlatformAdmin;
 use App\Services\Admin\AdminAccess;
 use App\Services\Admin\AdminAudit;
 use App\Services\Admin\AdminRoles;
-use App\Services\Admin\TwoFactor\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use LogicException;
 use Tests\Support\AdminTestHelpers;
@@ -54,7 +53,7 @@ class AdminAccessTest extends TestCase
         $support = $this->adminWith('support_admin');
         $this->asAdmin($support)->getJson('/api/v1/admin/roles')
             ->assertForbidden()->assertJsonPath('code', 'permission_denied')->assertJsonPath('meta.permission', 'roles.view');
-        $this->asAdmin($support)->getJson('/api/v1/admin/moderation')->assertForbidden();
+        $this->asAdmin($support)->getJson('/api/v1/admin/system/settings/rate_limits')->assertForbidden();
     }
 
     public function test_an_advocate_admin_needs_the_admin_sign_in_and_never_gets_admin_through_a_token(): void
@@ -71,18 +70,12 @@ class AdminAccessTest extends TestCase
             ->assertForbidden()->assertJsonPath('code', 'admin_web_only');
         $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.admin', null);
 
-        // The admin sign-in checks the password; since Phase 19 the flag is set only after the two-factor code. The advocate
-        // keeps their role.
+        // The admin sign-in checks the password and sets the flag. The advocate keeps their role.
         $this->bearer($advocate);
         $this->flushSession();
         $this->app['auth']->forgetGuards();
         $this->fromWeb()->postJson('/api/v1/auth/admin/login', ['email' => 'adv-admin@example.test', 'password' => $password])->assertOk()
-            ->assertJsonPath('data.two_factor', 'setup')
-            ->assertJsonPath('data.user.admin.session_active', false)->assertJsonPath('data.user.admin.permissions', ['dashboard.view', 'audit.view']);
-        $this->fromWeb()->getJson('/api/v1/admin/audit')->assertForbidden()->assertJsonPath('code', 'two_factor_setup_required');
-        $secret = $this->fromWeb()->postJson('/api/v1/admin/two-factor/setup')->assertOk()->json('data.secret');
-        $this->fromWeb()->postJson('/api/v1/admin/two-factor/confirm', ['code' => app(Totp::class)->code($secret, app(Totp::class)->step())])
-            ->assertOk()->assertJsonCount(10, 'data.recovery_codes')->assertJsonPath('data.user.admin.session_active', true);
+            ->assertJsonPath('data.user.admin.session_active', true)->assertJsonPath('data.user.admin.permissions', ['dashboard.view', 'audit.view']);
         $modules = $this->fromWeb()->getJson('/api/v1/admin/audit')->assertOk()->json('data.modules');
         $this->assertSame(array_values(array_unique($modules)), $modules, 'each module once (list keys in the website)');
         $this->fromWeb()->getJson('/api/v1/auth/me')->assertOk()
@@ -209,14 +202,6 @@ class AdminAccessTest extends TestCase
         $this->assertStringContainsString('features.update', $csv);
         $this->assertStringNotContainsString('sk-should-not-be-stored', $csv);
         $this->assertTrue(AdminAuditLog::query()->where('action', 'audit.export')->exists());
-    }
-
-    public function test_every_admin_write_is_audited_even_without_a_service_entry(): void
-    {
-        $owner = $this->ownerAdmin();
-        $this->asAdmin($owner)->putJson('/api/v1/admin/moderation/guidelines', ['guidelines_en' => 'Be kind.', 'guidelines_hi' => 'विनम्र रहें।'])->assertOk();
-
-        $this->assertTrue(AdminAuditLog::query()->where('module', 'moderation')->exists());
     }
 
     public function test_existing_advocates_are_invited_and_answer_in_their_own_session(): void

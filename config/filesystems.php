@@ -68,16 +68,6 @@ return [
             'report' => false,
         ],
 
-        // Phase 17 scheduled business reports: private, downloaded only through the admin console after a permission check.
-        'reports' => [
-            'driver' => 'local',
-            'root' => storage_path('app/private/reports'),
-            'visibility' => 'private',
-            'serve' => false,
-            'throw' => true,
-            'report' => false,
-        ],
-
         // Phase 19 (D8): database backups and optional file archives. Private: never served, never linked; restore is a server
         // procedure (docs/BACKUPS.md). BACKUP_DISK may name another private disk (S3 possible but untested).
         'backups' => [

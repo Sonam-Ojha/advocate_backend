@@ -42,10 +42,6 @@ enum AdminPermission: string
     case AiView = 'ai.view';
     case AiEdit = 'ai.edit';
 
-    case ModerationView = 'moderation.view';
-    case ModerationEdit = 'moderation.edit';
-    case ModerationSuspend = 'moderation.suspend';
-
     case SupportView = 'support.view';
     case SupportEdit = 'support.edit';
 
@@ -78,9 +74,6 @@ enum AdminPermission: string
     case SubscriptionsView = 'subscriptions.view';
     case SubscriptionsEdit = 'subscriptions.edit';
 
-    case CouponsView = 'coupons.view';
-    case CouponsEdit = 'coupons.edit';
-
     case PaymentsView = 'payments.view';
     case PaymentsEdit = 'payments.edit';
     case PaymentsRefund = 'payments.refund';
@@ -89,18 +82,8 @@ enum AdminPermission: string
     case InvoicesView = 'invoices.view';
     case InvoicesExport = 'invoices.export';
 
-    case ReferralsView = 'referrals.view';
-    case ReferralsEdit = 'referrals.edit';
-
     case AnalyticsView = 'analytics.view';
     case AnalyticsExport = 'analytics.export';
-
-    case ExpensesView = 'expenses.view';
-    case ExpensesEdit = 'expenses.edit';
-    case ExpensesExport = 'expenses.export';
-
-    case ReportsView = 'reports.view';
-    case ReportsEdit = 'reports.edit';
 
     // Phase 18: remote configuration and platform control (docs/PHASE_18_PLAN.md D11).
     case AppControlView = 'app_control.view';
@@ -164,8 +147,8 @@ enum AdminPermission: string
                 'security.view',
             ],
             'verification_admin' => ['dashboard.view', 'advocates.view', 'verification.view', 'verification.approve'],
-            'community_moderator' => ['dashboard.view', ...$pick(['moderation']), 'advocates.view'],
-            'finance_admin' => ['dashboard.view', ...$pick(['billing', 'complimentary', 'plans', 'subscriptions', 'coupons', 'payments', 'invoices', 'referrals', 'analytics', 'expenses', 'reports']), 'advocates.view'],
+            'community_moderator' => ['dashboard.view', 'advocates.view'],
+            'finance_admin' => ['dashboard.view', ...$pick(['billing', 'complimentary', 'plans', 'subscriptions', 'payments', 'invoices', 'analytics']), 'advocates.view'],
             'content_manager' => ['dashboard.view', ...$pick(['cms', 'legal', 'notifications'])],
             'technical_admin' => ['dashboard.view', ...$pick(['ai', 'features', 'courts', 'app_control', 'integrations', 'system']), 'audit.view', 'security.view'],
         ];

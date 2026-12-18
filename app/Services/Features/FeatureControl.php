@@ -20,9 +20,6 @@ use Illuminate\Support\Facades\DB;
  */
 class FeatureControl
 {
-    /** Reason prefix of overrides made by platform referral rewards (Phase 17). */
-    public const REWARD_REASON_PREFIX = 'Platform referral reward';
-
     public function __construct(
         private readonly FeatureGate $gate,
         private readonly AdminAudit $audit,
@@ -126,54 +123,6 @@ class FeatureControl
             $override->delete();
         });
         $this->gate->flush();
-    }
-
-    /**
-     * Phase 17 (platform referral rewards, docs/REFERRAL_AND_REWARDS.md): sets the user's time-limited "on" override made by a
-     * reward (no admin actor; history row written, no admin audit entry unless an admin `$actor` is given), or removes it when
-     * `$until` is not in the future. It never replaces an override an admin made that is still in force: returns false then.
-     */
-    public function setRewardOverride(string $key, User $target, CarbonInterface $until, string $reason, ?User $actor = null): bool|FeatureOverride
-    {
-        $targetKey = 'user:'.$target->id;
-        $result = DB::transaction(function () use ($key, $target, $targetKey, $until, $reason, $actor) {
-            $override = FeatureOverride::query()->where('feature_key', $key)->where('target_key', $targetKey)->lockForUpdate()->first();
-            if ($override !== null && ! $this->isRewardOverride($override) && ($override->expires_at === null || $override->expires_at->isFuture())) {
-                return false;
-            }
-            $before = $override !== null ? $this->snapshot($override) : null;
-            if (! $until->isFuture()) {
-                if ($override !== null) {
-                    $this->history($key, FeatureChangeType::OverrideRemoved, FeatureOverrideScope::User, $before, null, $reason, $actor);
-                    $override->delete();
-                }
-
-                return true;
-            }
-            $override ??= new FeatureOverride(['feature_key' => $key, 'target_key' => $targetKey]);
-            $override->fill([
-                'target_user_id' => $target->id, 'target_role' => null, 'target_plan_id' => null,
-                'scope' => FeatureOverrideScope::User,
-                'enabled' => true,
-                'reason' => self::REWARD_REASON_PREFIX.' '.$reason,
-                'expires_at' => $until->toImmutable()->utc(),
-                'created_by' => null,
-                'updated_by' => $actor?->id,
-            ])->save();
-            $this->history($key, $before === null ? FeatureChangeType::OverrideAdded : FeatureChangeType::OverrideUpdated,
-                FeatureOverrideScope::User, $before, $this->snapshot($override), $override->reason, $actor);
-
-            return $override;
-        });
-        $this->gate->flush();
-
-        return $result;
-    }
-
-    /** An override made by a platform referral reward (never by an admin). */
-    public function isRewardOverride(FeatureOverride $override): bool
-    {
-        return $override->created_by === null && str_starts_with((string) $override->reason, self::REWARD_REASON_PREFIX);
     }
 
     /**

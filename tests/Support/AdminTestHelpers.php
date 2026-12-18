@@ -10,8 +10,6 @@ use App\Models\PlatformAdmin;
 use App\Models\User;
 use App\Services\Admin\AdminAccess;
 use App\Services\Admin\AdminRoles;
-use App\Services\Admin\TwoFactor\RecoveryCodes;
-use App\Services\Admin\TwoFactor\Totp;
 
 /**
  * Phase 16 admin fixtures (use with AuthTestHelpers + PracticeTestHelpers). Admin requests go through a web cookie session
@@ -60,8 +58,7 @@ trait AdminTestHelpers
     }
 
     /**
-     * Sign in as an admin for the next requests (web session; admin flag and fresh re-authentication by default). Since
-     * Phase 19 the admin flag means the console is open, i.e. two-factor was passed; see asAdminAwaitingTwoFactor().
+     * Sign in as an admin for the next requests (web session; admin flag and fresh re-authentication by default).
      */
     protected function asAdmin(User $user, bool $adminSession = true, bool $reauth = true): static
     {
@@ -71,36 +68,5 @@ trait AdminTestHelpers
         }
 
         return $this->withHeaders($headers);
-    }
-
-    /**
-     * Phase 19 (D2): signed in on the website after the password of the admin sign-in, the two-factor code not entered yet
-     * (the console is closed; `admin:pending` routes answer).
-     */
-    protected function asAdminAwaitingTwoFactor(User $user): static
-    {
-        $headers = $this->adminWeb($user, adminSession: false);
-        $this->withSession([
-            'admin_pending' => ['user' => $user->uuid, 'at' => now()->getTimestamp()],
-            'admin_reauth_at' => now()->getTimestamp(),
-        ]);
-
-        return $this->withHeaders($headers);
-    }
-
-    /** Phase 19: confirmed two-factor for $user's admin row; returns the base32 secret (generate codes with Totp::code()). */
-    protected function enableTwoFactor(User $user): string
-    {
-        $totp = app(Totp::class);
-        $secret = $totp->secret();
-        PlatformAdmin::query()->where('user_id', $user->id)->firstOrFail()->forceFill([
-            'two_factor_secret' => $secret,
-            'two_factor_confirmed_at' => now(),
-            'two_factor_recovery_codes' => app(RecoveryCodes::class)->hashAll(['aaaaa-bbbbb', 'ccccc-ddddd']),
-            'two_factor_last_step' => null,
-        ])->save();
-        app(AdminAccess::class)->forget();
-
-        return $secret;
     }
 }

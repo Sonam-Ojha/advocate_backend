@@ -49,10 +49,6 @@ enum BillingAuditType: string
     case PaymentPending = 'payment_pending';
     case PaymentReconciled = 'payment_reconciled';
     case WebhookRefused = 'webhook_refused';
-    case CouponCreated = 'coupon_created';
-    case CouponUpdated = 'coupon_updated';
-    case CouponReserved = 'coupon_reserved';
-    case CouponReleased = 'coupon_released';
     case RefundRequested = 'refund_requested';
     case RefundPending = 'refund_pending';
     case RefundSucceeded = 'refund_succeeded';

@@ -13,14 +13,12 @@ enum SecurityAlertRule: string
     case FailedAttemptsNetwork = 'failed_attempts_network';
     /** A console sign-in from a new device. */
     case AdminNewDevice = 'admin_new_device';
-    /** `security.two_factor_failure_threshold` wrong two-factor codes in a row. */
-    case AdminTwoFactorFailures = 'admin_two_factor_failures';
 
     public function severity(): SecurityAlertSeverity
     {
         return match ($this) {
             self::NewDevice, self::FailedAttemptsAccount => SecurityAlertSeverity::Medium,
-            self::FailedAttemptsNetwork, self::AdminNewDevice, self::AdminTwoFactorFailures => SecurityAlertSeverity::High,
+            self::FailedAttemptsNetwork, self::AdminNewDevice => SecurityAlertSeverity::High,
         };
     }
 

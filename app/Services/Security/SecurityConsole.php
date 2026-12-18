@@ -130,7 +130,6 @@ class SecurityConsole
                         'email' => AdminSearch::maskEmail($row->user?->email),
                         'is_owner' => (bool) $admin?->isOwner(),
                         'is_me' => $row->user_id === $me->id,
-                        'two_factor_enabled' => (bool) $admin?->hasTwoFactor(),
                     ],
                     'device' => $row->device_label,
                     'network' => $row->network,

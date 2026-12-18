@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * System settings (Phase 19, D5, D6, D8; group `system`): rate limits, upload limits, security thresholds and the backup schedule.
- * Every change needs a reason and is audited; a critical change (sign-in, OTP, registration, password, admin and two-factor limits;
+ * Every change needs a reason and is audited; a critical change (sign-in, OTP, registration, password and admin limits;
  * switching backups off) also needs a recent re-authentication, checked here because only some values of the route are critical.
  */
 class SystemSettingsController extends Controller

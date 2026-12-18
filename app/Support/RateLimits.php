@@ -22,7 +22,7 @@ final class RateLimits
 {
     /**
      * Setting field => [default (int or config key), bounds [min, max], critical, limiter name].
-     * Critical: sign-in, OTP, registration, password, admin and two-factor limits (re-authentication to change).
+     * Critical: sign-in, OTP, registration, password and admin limits (re-authentication to change).
      */
     public const LIMITS = [
         'api_per_minute' => ['config:legalworkspace.api.rate_limit_per_minute', [10, 5000], false, 'api'],
@@ -37,8 +37,6 @@ final class RateLimits
         'admin_api_per_minute' => ['config:legalworkspace.admin.per_minute', [30, 5000], true, 'admin-api'],
         'admin_reauth_per_minute' => [5, [1, 50], true, 'admin-reauth'],
         'admin_reauth_per_hour' => [20, [1, 500], true, 'admin-reauth'],
-        'admin_2fa_per_minute' => [5, [1, 50], true, 'admin-2fa'],
-        'admin_2fa_per_hour' => [20, [1, 500], true, 'admin-2fa'],
         'account_sessions_per_minute' => [20, [1, 500], false, 'account-sessions'],
         'client_errors_per_minute' => [20, [1, 500], false, 'client-errors'],
         'billing_checkout_per_minute' => [10, [1, 200], false, 'billing-checkout'],
@@ -63,7 +61,6 @@ final class RateLimits
         'chat_typing_per_minute' => [30, [1, 1000], false, 'chat-typing'],
         'chat_write_per_minute' => [60, [1, 1000], false, 'chat-write'],
         'community_write_per_minute' => [20, [1, 500], false, 'community-write'],
-        'reports_per_minute' => [10, [1, 200], false, 'reports'],
         'email_verification_per_minute' => [5, [1, 50], false, 'email-verification'],
         'email_verify_per_minute' => [10, [1, 100], false, 'email-verify'],
         'search_per_minute' => ['config:legalworkspace.search.per_minute', [5, 1000], false, 'search'],

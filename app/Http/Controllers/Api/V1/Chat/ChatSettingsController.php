@@ -3,14 +3,11 @@
 namespace App\Http\Controllers\Api\V1\Chat;
 
 use App\Enums\PresenceVisibility;
-use App\Enums\ReportReason;
-use App\Enums\ReportSubject;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\UserBlock;
 use App\Services\Messaging\ChatPayloads;
 use App\Services\Messaging\Presence;
-use App\Services\Moderation\Reports;
 use App\Support\Api\ApiResponse;
 use App\Support\UploadLimits;
 use Illuminate\Http\JsonResponse;
@@ -67,19 +64,6 @@ class ChatSettingsController extends Controller
         UserBlock::query()->where('blocker_id', $request->user()->id)->where('blocked_id', $target->id)->delete();
 
         return ApiResponse::success(null);
-    }
-
-    public function report(Request $request, Reports $reports): JsonResponse
-    {
-        $data = $request->validate([
-            'type' => ['required', Rule::in(ReportSubject::values())],
-            'id' => ['required', 'uuid'],
-            'reason' => ['required', Rule::in(ReportReason::values())],
-            'details' => ['nullable', 'string', 'max:1000'],
-        ]);
-        $report = $reports->create($request->user(), ReportSubject::from($data['type']), $data['id'], ReportReason::from($data['reason']), $data['details'] ?? null);
-
-        return ApiResponse::success(['uuid' => $report->uuid], __('moderation.reported'), 201);
     }
 
     /** @return array<string, mixed> */

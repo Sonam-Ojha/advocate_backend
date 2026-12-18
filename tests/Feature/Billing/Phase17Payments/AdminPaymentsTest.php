@@ -3,7 +3,6 @@
 namespace Tests\Feature\Billing\Phase17Payments;
 
 use App\Models\AdminAuditLog;
-use App\Models\Coupon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -14,8 +13,8 @@ use Tests\Support\HearingTestHelpers;
 use Tests\Support\PracticeTestHelpers;
 use Tests\TestCase;
 
-/** Phase 17 §15 / D10: admin transactions (filters, masked contacts, export) and coupon management. */
-class AdminPaymentsAndCouponsTest extends TestCase
+/** Phase 17 §15 / D10: admin transactions (filters, masked contacts, export). */
+class AdminPaymentsTest extends TestCase
 {
     use AdminTestHelpers, AuthTestHelpers, BillingTestHelpers, HearingTestHelpers, Phase17PaymentsHelpers, PracticeTestHelpers, RefreshDatabase;
 
@@ -75,44 +74,5 @@ class AdminPaymentsAndCouponsTest extends TestCase
 
         // An advocate never reaches the admin API.
         $this->withHeaders($this->bearer($paidBy))->getJson('/api/v1/admin/payments')->assertForbidden();
-    }
-
-    public function test_coupons_are_created_edited_switched_and_their_usage_is_reported(): void
-    {
-        $plan = $this->billingPlan(['price_minor' => 50000]);
-        $this->asAdmin($this->adminWith(['coupons.view']));
-        $this->postJson('/api/v1/admin/coupons', ['code' => 'LAUNCH10', 'name' => 'Launch', 'type' => 'percent', 'value' => 10])->assertForbidden();
-
-        $this->asAdmin($this->adminWith(['coupons.view', 'coupons.edit']));
-        $this->postJson('/api/v1/admin/coupons', ['code' => 'BAD', 'name' => 'Bad', 'type' => 'percent', 'value' => 150])
-            ->assertStatus(422)->assertJsonValidationErrors(['value']);
-        $this->postJson('/api/v1/admin/coupons', ['code' => 'DATES', 'name' => 'Dates', 'type' => 'fixed', 'value' => 100,
-            'starts_at' => '2026-12-20', 'ends_at' => '2026-12-10'])->assertStatus(422)->assertJsonValidationErrors(['ends_at']);
-        $uuid = $this->postJson('/api/v1/admin/coupons', [
-            'code' => 'launch10', 'name' => 'Launch', 'type' => 'percent', 'value' => 10, 'plans' => [$plan->uuid],
-            'purchase_type' => 'first_purchase', 'max_redemptions' => 5, 'max_per_user' => 1,
-        ])->assertCreated()->assertJsonPath('data.code', 'LAUNCH10')->assertJsonPath('data.plans', [$plan->code])->json('data.uuid');
-        $this->postJson('/api/v1/admin/coupons', ['code' => 'LAUNCH10', 'name' => 'Again', 'type' => 'percent', 'value' => 5])
-            ->assertStatus(422)->assertJsonValidationErrors(['code']);
-
-        $this->patchJson("/api/v1/admin/coupons/{$uuid}", ['code' => 'OTHER'])->assertStatus(422)->assertJsonValidationErrors(['code']);
-        $this->patchJson("/api/v1/admin/coupons/{$uuid}", ['value' => 20])->assertOk()->assertJsonPath('data.value', 20);
-        $this->assertTrue(AdminAuditLog::query()->where('action', 'coupons.updated')->exists());
-
-        // An advocate uses it; the admin sees the use and the totals.
-        $advocate = $this->practiceOwner();
-        $this->startCheckout($advocate, $plan, ['coupon' => 'LAUNCH10'])->assertCreated();
-        $this->asAdmin($this->adminWith(['coupons.view', 'coupons.edit']));
-        $this->getJson("/api/v1/admin/coupons/{$uuid}")->assertOk()->assertJsonPath('data.usage.reserved', 1);
-        $this->getJson("/api/v1/admin/coupons/{$uuid}/redemptions")->assertOk()->assertJsonPath('data.items.0.status', 'reserved')
-            ->assertJsonPath('data.items.0.discount_minor', 10000);
-        $this->getJson('/api/v1/admin/coupons/usage')->assertOk()->assertJsonPath('data.coupons.total', 1);
-        $this->getJson('/api/v1/admin/coupons?search=LAUNCH')->assertOk()->assertJsonCount(1, 'data.items');
-
-        // Switched off: refused at checkout. Coupons are never deleted.
-        $this->postJson("/api/v1/admin/coupons/{$uuid}/status", ['active' => false])->assertOk()->assertJsonPath('data.is_active', false);
-        $this->deleteJson("/api/v1/admin/coupons/{$uuid}")->assertStatus(405);
-        $this->startCheckout($this->practiceOwner(), $plan, ['coupon' => 'LAUNCH10'])->assertStatus(422)->assertJsonPath('code', 'coupon_invalid');
-        $this->assertSame(1, Coupon::query()->count());
     }
 }

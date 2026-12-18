@@ -81,17 +81,15 @@ class BillingController extends Controller
     public function checkout(Request $request, Checkout $checkout): JsonResponse
     {
         // Phase 17 group B (docs/PAYMENT_ARCHITECTURE.md): `request_id` = idempotency key (one per attempt; a retry after
-        // a failure or cancellation sends a new one), `coupon` = one code. The amount is always fixed by the server.
+        // a failure or cancellation sends a new one). The amount is always fixed by the server.
         $data = $request->validate([
             'plan' => ['required', 'uuid'],
             'request_id' => ['nullable', 'string', 'min:8', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
-            'coupon' => ['nullable', 'string', 'max:40'],
         ]);
         $plan = SubscriptionPlan::query()->where('uuid', $data['plan'])->firstOrFail();
 
         $started = $checkout->start($request->user(), $plan, [
             'request_id' => $data['request_id'] ?? null,
-            'coupon' => $data['coupon'] ?? null,
             'platform' => UsageTracking::platform($request, $request->user()),
         ]);
 

@@ -59,7 +59,6 @@ class Invoices
             'tax_label' => $this->settings->taxLabel(),
             'tax_percent' => $this->settings->taxPercent(),
             'is_tax_invoice' => $this->settings->taxInvoiceReady(),
-            'coupon_code' => $payment->coupon_code,
         ]);
 
         $year = $issuedAt->setTimezone($this->settings->timezone())->format('Y');
@@ -89,7 +88,6 @@ class Invoices
             'billing_cycle' => $invoice->billing_cycle,
             'base_minor' => $invoice->base_minor,
             'discount_minor' => $invoice->discount_minor,
-            'coupon_code' => $invoice->coupon_code,
             'tax_minor' => $invoice->tax_minor,
             'tax_label' => $invoice->tax_label ?? $this->settings->taxLabel(),
             'tax_percent' => $invoice->tax_percent !== null ? (float) $invoice->tax_percent : null,
@@ -190,7 +188,7 @@ class Invoices
         $pdf->SetTextColor(0, 0, 0);
 
         if ($invoice->discount_minor > 0) {
-            $pdf->Cell(124, 8, $this->latin($invoice->coupon_code ? 'Discount (incl. coupon '.$invoice->coupon_code.')' : 'Discount'));
+            $pdf->Cell(124, 8, 'Discount');
             $pdf->Cell(50, 8, '- '.$money($invoice->discount_minor), 0, 1, 'R');
         }
         if ($invoice->tax_minor > 0) {

@@ -34,11 +34,6 @@ class SecuritySettings
         return $this->int('failed_network_threshold', 2, 10000);
     }
 
-    public function twoFactorFailureThreshold(): int
-    {
-        return $this->int('two_factor_failure_threshold', 2, 100);
-    }
-
     private function int(string $key, int $min, int $max): int
     {
         $default = (int) config("legalworkspace.security.{$key}");

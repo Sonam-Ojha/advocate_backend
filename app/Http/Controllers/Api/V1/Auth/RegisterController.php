@@ -60,7 +60,6 @@ class RegisterController extends Controller
             'locale' => $request->validated('locale') ?? app()->getLocale(),
             'enrollment_number' => $request->validated('enrollment_number'),
             'bar_council' => $request->validated('bar_council'),
-            'referral_code' => $this->referralCode($request),
         ]); // An email is never proof at registration: the invitation waits for the verified address.
 
         return $this->registered($request, $user, AuthMethod::Password, $invitation, null);
@@ -90,21 +89,9 @@ class RegisterController extends Controller
             'locale' => $request->validated('locale') ?? app()->getLocale(),
             'enrollment_number' => $request->validated('enrollment_number'),
             'bar_council' => $request->validated('bar_council'),
-            'referral_code' => $this->referralCode($request),
         ], $invitation !== null && $this->invitations->provenAtRegistration($invitation, $phone) ? $this->claim($invitation, $client) : null);
 
         return $this->registered($request, $user, AuthMethod::Otp, $invitation, $client);
-    }
-
-    /**
-     * Phase 17 (D13): optional platform referral code (`referral_code`, or `ref` as in the share link). Not validated on
-     * purpose: a missing, malformed or unknown code never blocks registration and is ignored silently.
-     */
-    private function referralCode(Request $request): ?string
-    {
-        $code = $request->input('referral_code', $request->input('ref'));
-
-        return is_string($code) ? mb_substr(trim($code), 0, 32) : null;
     }
 
     /** The invitation sent with a client registration (checked, nothing written), or null when none was sent. */

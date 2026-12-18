@@ -3,11 +3,9 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\PlatformRole;
-use App\Enums\RestrictionKind;
 use App\Enums\UserStatus;
 use App\Models\AdminAuditLog;
 use App\Models\AuthEvent;
-use App\Models\UserRestriction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\AdminTestHelpers;
@@ -99,8 +97,7 @@ class AdvocateManagementTest extends TestCase
             ->assertJsonPath('data.counts.chambers', 0)
             ->assertJsonPath('data.verification.method', 'manual')
             ->assertJsonPath('data.subscription.access.status', 'none')
-            ->assertJsonPath('data.sign_in_events.0.method', 'password')
-            ->assertJsonPath('data.moderation.open_reports', 0);
+            ->assertJsonPath('data.sign_in_events.0.method', 'password');
         foreach ([self::CLIENT_RECORD_NAME, self::CASE_TITLE, '203.0.113.77', 'SecretBrowser', str_repeat('a', 64)] as $secret) {
             $this->assertStringNotContainsString($secret, $response->getContent());
         }
@@ -166,18 +163,6 @@ class AdvocateManagementTest extends TestCase
         $this->passwordLogin($advocate)->assertOk();
     }
 
-    public function test_restore_leaves_a_moderation_suspension_to_moderation(): void
-    {
-        $owner = $this->ownerAdmin();
-        $advocate = $this->advocateWithPractice();
-        UserRestriction::query()->create(['user_id' => $advocate->id, 'kind' => RestrictionKind::Suspension, 'reason' => 'Mod', 'starts_at' => now()->subMinute(),
-            'ends_at' => now()->addDays(3), 'created_by' => $owner->id]);
-        $advocate->forceFill(['status' => UserStatus::Suspended])->save();
-
-        $this->asAdmin($owner)->postJson("/api/v1/admin/advocates/{$advocate->uuid}/restore", ['reason' => 'Try'])
-            ->assertStatus(409)->assertJsonPath('code', 'moderation_suspension_active');
-    }
-
     public function test_accounts_with_admin_access_are_managed_in_the_admins_module(): void
     {
         $owner = $this->ownerAdmin();
@@ -191,22 +176,13 @@ class AdvocateManagementTest extends TestCase
         $this->assertSame(UserStatus::Active, $advocateAdmin->fresh()->status);
     }
 
-    public function test_restrict_revoke_sessions_and_internal_notes(): void
+    public function test_revoke_sessions_and_internal_notes(): void
     {
         $owner = $this->ownerAdmin();
         $advocate = $this->advocateWithPractice();
         $this->bearer($advocate);
 
-        $this->asAdmin($owner)->postJson("/api/v1/admin/advocates/{$advocate->uuid}/restrict", ['kind' => 'suspension', 'days' => 3, 'reason' => 'x x'])
-            ->assertUnprocessable()->assertJsonValidationErrors('kind');
-        $this->postJson("/api/v1/admin/advocates/{$advocate->uuid}/restrict", ['kind' => 'community', 'reason' => 'Off-topic posts'])
-            ->assertUnprocessable()->assertJsonValidationErrors('days');
-        $this->postJson("/api/v1/admin/advocates/{$advocate->uuid}/restrict", ['kind' => 'community', 'days' => 7, 'reason' => 'Off-topic posts'])
-            ->assertCreated()->assertJsonPath('data.kind', 'community');
-        $this->assertSame(1, UserRestriction::query()->where('user_id', $advocate->id)->where('kind', 'community')->whereNull('lifted_at')->count());
-        $this->assertSame(1, $this->auditCount('advocates.restrict', $advocate->uuid));
-
-        $this->postJson("/api/v1/admin/advocates/{$advocate->uuid}/revoke-sessions", ['reason' => 'Lost phone'])->assertOk();
+        $this->asAdmin($owner)->postJson("/api/v1/admin/advocates/{$advocate->uuid}/revoke-sessions", ['reason' => 'Lost phone'])->assertOk();
         $this->assertSame(0, $advocate->tokens()->count());
         $this->assertSame(UserStatus::Active, $advocate->fresh()->status);
         $this->assertTrue($this->notified($advocate, 'account_status.sessions_revoked'));
@@ -218,9 +194,8 @@ class AdvocateManagementTest extends TestCase
         $this->assertStringNotContainsString('duplicate account', json_encode($entry->changes));
 
         $detail = $this->getJson("/api/v1/admin/advocates/{$advocate->uuid}")->assertOk()
-            ->assertJsonPath('data.notes.0.uuid', $note)
-            ->assertJsonPath('data.moderation.active_restrictions', 1);
-        $this->assertContains('advocates.restrict', collect($detail->json('data.audit'))->pluck('action')->all());
+            ->assertJsonPath('data.notes.0.uuid', $note);
+        $this->assertContains('advocates.note_added', collect($detail->json('data.audit'))->pluck('action')->all());
 
         // Notes are internal: the advocate's own account payload never carries them.
         $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/auth/me')->assertOk()->assertDontSee('duplicate account');

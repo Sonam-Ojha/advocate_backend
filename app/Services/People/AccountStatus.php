@@ -3,25 +3,21 @@
 namespace App\Services\People;
 
 use App\Enums\PlatformRole;
-use App\Enums\RestrictionKind;
 use App\Enums\UserStatus;
 use App\Models\AccountAdminNote;
 use App\Models\User;
-use App\Models\UserRestriction;
 use App\Services\Admin\AdminAccess;
 use App\Services\Admin\AdminAudit;
 use App\Services\Admin\AdminNotices;
 use App\Services\Auth\UserSessions;
-use App\Services\Moderation\Moderation;
-use App\Services\Moderation\Restrictions;
 use App\Support\Api\ApiAbort;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
- * Account-level actions of the Super Admin on advocates and clients (Phase 16, group A): suspend, restore, sign out everywhere,
- * moderation restrictions and internal notes. Every action is audited (AdminAudit) with the reason; nothing deletes data.
+ * Account-level actions of the Super Admin on advocates and clients (Phase 16, group A): suspend, restore, sign out everywhere
+ * and internal notes. Every action is audited (AdminAudit) with the reason; nothing deletes data.
  * Accounts that hold admin access are refused here (`target_is_admin`): they are managed in the admins module.
  */
 class AccountStatus
@@ -30,8 +26,6 @@ class AccountStatus
         private readonly AdminAccess $access,
         private readonly AdminAudit $audit,
         private readonly AdminNotices $notices,
-        private readonly Moderation $moderation,
-        private readonly Restrictions $restrictions,
     ) {}
 
     /** The advocate or client with this uuid (404 for anyone else, including admin-only accounts). */
@@ -75,10 +69,6 @@ class AccountStatus
         if ($target->status === UserStatus::Active) {
             ApiAbort::with(__('admin_people.errors.already_active'), 'already_active', 409);
         }
-        // A moderation suspension is lifted in the moderation console, where its history lives.
-        if ($this->restrictions->active($target, RestrictionKind::Suspension) !== null) {
-            ApiAbort::with(__('admin_people.errors.moderation_suspension'), 'moderation_suspension_active', 409);
-        }
         $before = $target->status->value;
         $target->forceFill(['status' => UserStatus::Active])->save();
         $this->audit->record("{$module}.restore", $module, $this->target($target, $module), ['status' => $before], ['status' => 'active'], $reason, actor: $actor);
@@ -91,17 +81,6 @@ class AccountStatus
         $tokens = $this->endSessions($target);
         $this->audit->record("{$module}.revoke_sessions", $module, $this->target($target, $module), null, ['tokens_revoked' => $tokens], $reason, actor: $actor);
         $this->notify($target, 'sessions_revoked');
-    }
-
-    /** A Phase 14 restriction (community or messaging) with an end date, through the moderation service. */
-    public function restrict(User $target, RestrictionKind $kind, int $days, string $reason, User $actor, string $module): UserRestriction
-    {
-        $this->ensureManageable($target, $actor);
-        $restriction = $this->moderation->restrict($actor, $target, $kind, $days, $reason);
-        $this->audit->record("{$module}.restrict", $module, $this->target($target, $module), null,
-            ['kind' => $kind->value, 'days' => $days, 'ends_at' => $restriction->ends_at?->toIso8601String()], $reason, actor: $actor);
-
-        return $restriction;
     }
 
     public function addNote(User $target, string $body, User $actor, string $module): AccountAdminNote

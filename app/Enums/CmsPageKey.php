@@ -3,8 +3,7 @@
 namespace App\Enums;
 
 /**
- * Content pages managed in the CMS (Phase 16, D10). Community guidelines are not here: they live in the Phase 14 moderation
- * guidelines. Privacy and terms are policies: publishing them needs `cms.approve` and a fresh re-authentication.
+ * Content pages managed in the CMS (Phase 16, D10). Privacy and terms are policies: publishing them needs `cms.approve` and a fresh re-authentication.
  */
 enum CmsPageKey: string
 {

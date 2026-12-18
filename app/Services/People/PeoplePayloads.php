@@ -2,8 +2,6 @@
 
 namespace App\Services\People;
 
-use App\Enums\ReportStatus;
-use App\Enums\RestrictionKind;
 use App\Models\AccountAdminNote;
 use App\Models\AccountDeletionRequest;
 use App\Models\AdminAuditLog;
@@ -11,8 +9,6 @@ use App\Models\AdvocateVerificationDocument;
 use App\Models\AdvocateVerificationRequest;
 use App\Models\AuthEvent;
 use App\Models\User;
-use App\Models\UserRestriction;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Payloads of the people module (Phase 16, group A). Account-level data and counts only (D7): sign-in history is limited to
@@ -62,7 +58,6 @@ class PeoplePayloads
         return [
             ...$this->account($user),
             'linked_advocates' => (int) ($user->linked_advocates ?? 0),
-            'open_reports' => (int) ($user->open_reports ?? 0),
         ];
     }
 
@@ -126,35 +121,6 @@ class PeoplePayloads
                 'result' => $e->result,
                 'created_at' => $e->created_at?->toIso8601String(),
             ])->values()->all();
-    }
-
-    /**
-     * Moderation figures about a person: open reports (counts by reason) and restrictions (kind, dates, whether active).
-     *
-     * @return array<string, mixed>
-     */
-    public function moderation(User $user): array
-    {
-        $byReason = DB::table('content_reports')->where('subject_user_id', $user->id)->where('status', ReportStatus::Open->value)
-            ->selectRaw('reason, COUNT(*) as total')->groupBy('reason')->pluck('total', 'reason')->map(fn ($n) => (int) $n)->all();
-        $restrictions = UserRestriction::query()->where('user_id', $user->id)->orderByDesc('id')->limit(20)->get();
-
-        return [
-            'open_reports' => array_sum($byReason),
-            'open_reports_by_reason' => $byReason,
-            'reports_total' => DB::table('content_reports')->where('subject_user_id', $user->id)->count(),
-            'active_restrictions' => $restrictions->filter(fn (UserRestriction $r) => $r->isActive())->count(),
-            'restrictions' => $restrictions->map(fn (UserRestriction $r) => [
-                'uuid' => $r->uuid,
-                'kind' => $r->kind->value,
-                'reason' => $r->reason,
-                'starts_at' => $r->starts_at?->toIso8601String(),
-                'ends_at' => $r->ends_at?->toIso8601String(),
-                'lifted_at' => $r->lifted_at?->toIso8601String(),
-                'active' => $r->isActive(),
-            ])->values()->all(),
-            'restriction_kinds' => [RestrictionKind::Community->value, RestrictionKind::Messaging->value],
-        ];
     }
 
     /**

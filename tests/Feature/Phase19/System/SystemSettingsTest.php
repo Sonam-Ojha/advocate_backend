@@ -37,8 +37,8 @@ class SystemSettingsTest extends TestCase
         $this->assertEquals(['value' => 5, 'default' => 5, 'min' => 1, 'max' => 100, 'critical' => true, 'limiter' => 'auth-login', 'unit' => 'minute', 'refusals_24h' => 0],
             array_intersect_key($limits['auth_login_per_minute'], array_flip(['value', 'default', 'min', 'max', 'critical', 'limiter', 'unit', 'refusals_24h'])));
         $this->assertSame(120, $limits['api_per_minute']['value']);
-        $this->assertSame(20, $limits['admin_2fa_per_hour']['value']);
-        $this->assertSame('hour', $limits['admin_2fa_per_hour']['unit']);
+        $this->assertSame(20, $limits['admin_reauth_per_hour']['value']);
+        $this->assertSame('hour', $limits['admin_reauth_per_hour']['unit']);
         $this->assertFalse($limits['chat_send_per_minute']['critical']);
 
         $uploads = $this->getJson('/api/v1/admin/system/settings/uploads')->assertOk()->json('data.fields');
@@ -46,7 +46,7 @@ class SystemSettingsTest extends TestCase
         $this->assertSame([1, 100], [$uploads['documents']['min'], $uploads['documents']['max']]);
 
         $security = $this->getJson('/api/v1/admin/system/settings/security')->assertOk()->json('data.fields');
-        $this->assertSame(['new_device_days' => 90, 'failed_account_threshold' => 10, 'failed_window_minutes' => 15, 'failed_network_threshold' => 30, 'two_factor_failure_threshold' => 5],
+        $this->assertSame(['new_device_days' => 90, 'failed_account_threshold' => 10, 'failed_window_minutes' => 15, 'failed_network_threshold' => 30],
             array_map(fn ($f) => $f['value'], $security));
 
         $backups = $this->getJson('/api/v1/admin/system/settings/backups')->assertOk()->json('data.fields');
@@ -76,7 +76,7 @@ class SystemSettingsTest extends TestCase
         $admin = $this->systemAdmin();
         $this->asAdmin($admin, reauth: false)->putJson('/api/v1/admin/system/settings/rate_limits', ['values' => ['auth_login_per_minute' => 8], 'reason' => 'Busy office'])
             ->assertForbidden()->assertJsonPath('code', 'reauth_required');
-        $this->asAdmin($admin, reauth: false)->putJson('/api/v1/admin/system/settings/rate_limits', ['values' => ['admin_2fa_per_minute' => 4], 'reason' => 'Tighter'])
+        $this->asAdmin($admin, reauth: false)->putJson('/api/v1/admin/system/settings/rate_limits', ['values' => ['admin_reauth_per_minute' => 4], 'reason' => 'Tighter'])
             ->assertForbidden()->assertJsonPath('code', 'reauth_required');
         $this->asAdmin($admin, reauth: false)->putJson('/api/v1/admin/system/settings/backups', ['values' => ['enabled' => false], 'reason' => 'Off'])
             ->assertForbidden()->assertJsonPath('code', 'reauth_required');

@@ -218,24 +218,21 @@ class PlanCatalog
 
     /**
      * The price of one period of a version (integer minor units). `$creditMinor` is the proration credit
-     * (PlanChanges::preview()), `$extraDiscountMinor` a coupon discount (group B). Discounts and credit never take the
-     * amount below 0; tax (BillingSettings::taxPercent(), 0 until the owner sets it) is on the amount after them.
+     * (PlanChanges::preview()). Discounts and credit never take the amount below 0; tax (BillingSettings::taxPercent(), 0 until the owner sets it) is on the amount after them.
      *
-     * @return array{base_minor: int, discount_minor: int, extra_discount_minor: int, credit_minor: int, net_minor: int, tax_minor: int, payable_minor: int, currency: string}
+     * @return array{base_minor: int, discount_minor: int, credit_minor: int, net_minor: int, tax_minor: int, payable_minor: int, currency: string}
      */
-    public function quote(SubscriptionPlanVersion $version, int $creditMinor = 0, int $extraDiscountMinor = 0): array
+    public function quote(SubscriptionPlanVersion $version, int $creditMinor = 0): array
     {
         $base = $version->price_minor;
         $discount = $version->discountTotalMinor();
-        $extra = max(0, min($extraDiscountMinor, $base - $discount));
-        $credit = max(0, min($creditMinor, $base - $discount - $extra));
-        $net = $base - $discount - $extra - $credit;
+        $credit = max(0, min($creditMinor, $base - $discount));
+        $net = $base - $discount - $credit;
         $tax = (int) round($net * $this->settings->taxPercent() / 100);
 
         return [
             'base_minor' => $base,
             'discount_minor' => $discount,
-            'extra_discount_minor' => $extra,
             'credit_minor' => $credit,
             'net_minor' => $net,
             'tax_minor' => $tax,

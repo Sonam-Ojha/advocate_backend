@@ -24,8 +24,7 @@ class PlatformAdmin extends Model
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['id', 'user_id', 'admin_role_id', 'granted_by', 'status_changed_by', 'owner_slot',
-        'two_factor_secret', 'two_factor_recovery_codes', 'two_factor_last_step', 'two_factor_failures'];
+    protected $hidden = ['id', 'user_id', 'admin_role_id', 'granted_by', 'status_changed_by', 'owner_slot'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -35,12 +34,6 @@ class PlatformAdmin extends Model
             'status' => AdminStatus::class,
             'granted_at' => 'datetime',
             'status_changed_at' => 'datetime',
-            // Phase 19 (D1): the TOTP secret is encrypted at rest; recovery codes are SHA-256 hashes (never the codes).
-            'two_factor_secret' => 'encrypted',
-            'two_factor_confirmed_at' => 'datetime',
-            'two_factor_recovery_codes' => 'array',
-            'two_factor_last_step' => 'integer',
-            'two_factor_failures' => 'integer',
         ];
     }
 
@@ -65,12 +58,6 @@ class PlatformAdmin extends Model
     public function isOwner(): bool
     {
         return $this->level === AdminLevel::Owner;
-    }
-
-    /** Phase 19: a confirmed two-factor secret. */
-    public function hasTwoFactor(): bool
-    {
-        return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null;
     }
 
     public function isActive(): bool

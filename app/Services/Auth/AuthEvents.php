@@ -48,9 +48,6 @@ class AuthEvents
 
     public const RATE_LIMITED = 'rate_limited';
 
-    /** Phase 19: a wrong two-factor code at the console sign-in (after a correct password). */
-    public const TWO_FACTOR_FAILED = 'two_factor_failed';
-
     // Reasons for OTP steps.
     public const WRONG_CODE = 'wrong_code';
 

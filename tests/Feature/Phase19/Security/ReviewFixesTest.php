@@ -3,9 +3,7 @@
 namespace Tests\Feature\Phase19\Security;
 
 use App\Enums\PlatformRole;
-use App\Models\PlatformAdmin;
 use App\Models\UserSession;
-use App\Services\Admin\TwoFactor\Totp;
 use App\Services\Auth\UserSessions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -15,7 +13,7 @@ use Tests\Support\AuthTestHelpers;
 use Tests\Support\PracticeTestHelpers;
 use Tests\TestCase;
 
-/** Phase 19 review fixes: remember-me after an ended session (H1), two-factor lockout (M1), replaced session rows (L4). */
+/** Phase 19 review fixes: remember-me after an ended session (H1) and replaced session rows (L4). */
 class ReviewFixesTest extends TestCase
 {
     use AdminTestHelpers, AuthTestHelpers, PracticeTestHelpers, RefreshDatabase;
@@ -65,31 +63,5 @@ class ReviewFixesTest extends TestCase
 
         $this->assertSame(1, UserSession::query()->whereNull('ended_at')->count());
         $this->assertSame(UserSessions::REPLACED, UserSession::query()->whereNotNull('ended_at')->sole()->end_reason);
-    }
-
-    public function test_ten_wrong_codes_in_a_row_lock_authenticator_codes_until_a_recovery_code(): void
-    {
-        $owner = $this->ownerAdmin();
-        $owner->forceFill(['email' => 'owner@example.test', 'password' => $this->password])->save();
-        $secret = $this->enableTwoFactor($owner);
-        $totp = app(Totp::class);
-        $this->fromWeb()->postJson('/api/v1/auth/admin/login', ['email' => $owner->email, 'password' => $this->password])
-            ->assertJsonPath('data.two_factor', 'challenge');
-
-        foreach (range(1, 10) as $i) {
-            if ($i === 6) {
-                $this->travel(2)->minutes(); // past the per-minute throttle
-            }
-            $this->fromWeb()->postJson('/api/v1/admin/two-factor/verify', ['code' => '000000'])->assertUnprocessable();
-        }
-        $this->travel(2)->minutes();
-        $this->fromWeb()->postJson('/api/v1/admin/two-factor/verify', ['code' => $totp->code($secret, $totp->step())])
-            ->assertStatus(423)->assertJsonPath('code', 'two_factor_locked')->assertJsonValidationErrors('code');
-        $this->assertSame(10, PlatformAdmin::query()->where('user_id', $owner->id)->value('two_factor_failures'));
-
-        // A recovery code still opens the console and unlocks the authenticator codes.
-        $this->fromWeb()->postJson('/api/v1/admin/two-factor/verify', ['recovery_code' => 'aaaaa-bbbbb'])->assertOk()
-            ->assertJsonPath('data.method', 'recovery');
-        $this->assertSame(0, PlatformAdmin::query()->where('user_id', $owner->id)->value('two_factor_failures'));
     }
 }

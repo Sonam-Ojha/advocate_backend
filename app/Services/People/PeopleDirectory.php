@@ -6,7 +6,6 @@ use App\Enums\AdminStatus;
 use App\Enums\MembershipStatus;
 use App\Enums\OrganizationType;
 use App\Enums\PlatformRole;
-use App\Enums\ReportStatus;
 use App\Enums\UserStatus;
 use App\Models\User;
 use App\Services\Billing\SubscriberDirectory;
@@ -48,7 +47,6 @@ class PeopleDirectory
         return [
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(UserStatus::class)],
-            'reported' => ['nullable', 'boolean'],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'sort' => ['nullable', Rule::in(['name', 'joined', 'last_sign_in'])],
@@ -90,18 +88,10 @@ class PeopleDirectory
     public function clients(array $filters): Builder
     {
         $search = trim((string) ($filters['search'] ?? ''));
-        $reported = fn (QueryBuilder $q) => $q->selectRaw('1')->from('content_reports')
-            ->whereColumn('content_reports.subject_user_id', 'users.id')->where('content_reports.status', ReportStatus::Open->value);
-
         $query = User::query()->role(PlatformRole::Client->value)->select('users.*')
             ->selectSub(fn (QueryBuilder $q) => $q->selectRaw('COUNT(DISTINCT clients.advocate_id)')->from('clients')
                 ->whereColumn('clients.user_id', 'users.id'), 'linked_advocates')
-            ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $this->searchAccount($w, $search)))
-            ->when(array_key_exists('reported', $filters) && $filters['reported'] !== null, fn (Builder $q) => filter_var($filters['reported'], FILTER_VALIDATE_BOOLEAN)
-                ? $q->whereExists($reported) : $q->whereNotExists($reported));
-        // Open reports about the person: a correlated count (content_reports has no Eloquent relation on User).
-        $query->selectSub(fn (QueryBuilder $q) => $q->selectRaw('COUNT(*)')->from('content_reports')
-            ->whereColumn('content_reports.subject_user_id', 'users.id')->where('content_reports.status', ReportStatus::Open->value), 'open_reports');
+            ->when($search !== '', fn (Builder $q) => $q->where(fn (Builder $w) => $this->searchAccount($w, $search)));
 
         return $this->common($query, $filters);
     }

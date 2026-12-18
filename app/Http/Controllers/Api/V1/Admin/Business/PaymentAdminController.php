@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Super Admin payments (Phase 17 D8, §15; docs/PAYMENT_ARCHITECTURE.md): transactions (filters, masked contacts), failed
- * payments, one payment with its refunds, disputes, coupon, invoice and webhook outcomes, the CSV export, provider status
+ * payments, one payment with its refunds, disputes, invoice and webhook outcomes, the CSV export, provider status
  * and reconciliation. `admin:payments.view|edit|export`; exports and runs re-authenticate where the routes say so.
  * Account-level data only.
  */
@@ -60,7 +60,7 @@ class PaymentAdminController extends Controller
     /** GET /admin/payments/{payment} */
     public function show(string $payment, PaymentRefunds $refunds): JsonResponse
     {
-        $record = Payment::query()->with(['user', 'invoice', 'refunds.requester', 'disputes', 'webhookEvents', 'redemption'])
+        $record = Payment::query()->with(['user', 'invoice', 'refunds.requester', 'disputes', 'webhookEvents'])
             ->where('uuid', $payment)->firstOrFail();
 
         return ApiResponse::success([
@@ -68,9 +68,6 @@ class PaymentAdminController extends Controller
             'refundable_minor' => $refunds->refundable($record),
             'refunds' => $record->refunds->map(fn ($r) => $this->payloads->refund($r, false))->all(),
             'disputes' => $record->disputes->map(fn ($d) => $this->payloads->dispute($d, false))->all(),
-            'coupon_redemption' => $record->redemption === null ? null : [
-                'status' => $record->redemption->status->value, 'discount_minor' => $record->redemption->discount_minor,
-            ],
             'events' => $record->webhookEvents->map(fn ($e) => $this->payloads->webhookEvent($e))->all(),
         ]);
     }
@@ -84,7 +81,7 @@ class PaymentAdminController extends Controller
                 yield [
                     $p->uuid, $p->created_at?->toIso8601String(), $p->paid_at?->toIso8601String(), $p->status->value, $p->gateway,
                     $p->gateway_payment_id, $p->user?->name, $this->payloads->person($p->user)['email'] ?? null,
-                    $p->plan_snapshot['code'] ?? null, $p->base_minor, $p->discount_minor, $p->coupon_code, $p->tax_minor,
+                    $p->plan_snapshot['code'] ?? null, $p->base_minor, $p->discount_minor, $p->tax_minor,
                     $p->amount_minor, $p->refunded_minor, $p->currency, $p->refundState(), $p->reconciliation_status?->value,
                     $p->invoice?->number,
                 ];
@@ -93,7 +90,7 @@ class PaymentAdminController extends Controller
 
         return CsvExport::download('payments', [
             'payment', 'created_at', 'paid_at', 'status', 'gateway', 'transaction_reference', 'customer', 'email', 'plan',
-            'base_minor', 'discount_minor', 'coupon', 'tax_minor', 'amount_minor', 'refunded_minor', 'currency', 'refund_status',
+            'base_minor', 'discount_minor', 'tax_minor', 'amount_minor', 'refunded_minor', 'currency', 'refund_status',
             'reconciliation', 'invoice',
         ], $rows());
     }

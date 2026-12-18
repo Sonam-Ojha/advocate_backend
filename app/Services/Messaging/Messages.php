@@ -5,14 +5,12 @@ namespace App\Services\Messaging;
 use App\Enums\ConversationType;
 use App\Enums\GroupPosting;
 use App\Enums\MessageType;
-use App\Enums\RestrictionKind;
 use App\Models\Conversation;
 use App\Models\ConversationMember;
 use App\Models\Message;
 use App\Models\MessageAttachment;
 use App\Models\MessageReaction;
 use App\Models\User;
-use App\Services\Moderation\Restrictions;
 use App\Support\Api\ApiAbort;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -37,7 +35,6 @@ class Messages
         private readonly Realtime $realtime,
         private readonly ChatPayloads $payloads,
         private readonly Presence $presence,
-        private readonly Restrictions $restrictions,
     ) {}
 
     /** @return Collection<int, Message> oldest first */
@@ -345,7 +342,6 @@ class Messages
             }
         }
         if ($conversation->isGroup()) {
-            $this->restrictions->ensureAllowed($me, RestrictionKind::Messaging);
             if (($conversation->posting === GroupPosting::Admins || $announcement) && ! $member->isAdmin()) {
                 ApiAbort::with(__('chat.errors.admins_only'), 'group_admin_required', 403);
             }

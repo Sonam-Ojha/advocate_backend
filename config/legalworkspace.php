@@ -574,7 +574,6 @@ return [
         'max_files' => (int) env('COMMUNITY_MAX_FILES', 4),
         'hourly_posts' => (int) env('COMMUNITY_HOURLY_POSTS', 10),
         'hourly_comments' => (int) env('COMMUNITY_HOURLY_COMMENTS', 60),
-        'daily_reports' => (int) env('COMMUNITY_DAILY_REPORTS', 20),
         // Trending: activity in the last N days, newer activity weighs more.
         'trending_days' => (int) env('COMMUNITY_TRENDING_DAYS', 7),
     ],
@@ -603,18 +602,6 @@ return [
         'timezone' => env('PLATFORM_TIMEZONE', 'Asia/Kolkata'),
         'per_minute' => (int) env('ADMIN_API_PER_MINUTE', 240),
         'export_max_rows' => (int) env('ADMIN_EXPORT_MAX_ROWS', 10000),
-        // Phase 19 (D1, D2): two-factor codes for every console admin. `required` can be false only in local / testing
-        // (App\Services\Admin\TwoFactor\TwoFactor::required() ignores false anywhere else).
-        'two_factor' => [
-            'required' => (bool) env('ADMIN_TWO_FACTOR_REQUIRED', true),
-            'issuer' => env('ADMIN_TWO_FACTOR_ISSUER') ?: env('BRAND_APP_NAME', env('APP_NAME', 'LegalWorkspace')),
-            // How long the step between the password and the code stays open.
-            'pending_minutes' => (int) env('ADMIN_TWO_FACTOR_PENDING_MINUTES', 10),
-            'recovery_codes' => 10,
-            // Wrong codes in a row after which authenticator codes are refused (423 `two_factor_locked`) until a recovery code is
-            // used or the admin's two-factor is reset (Owner Admin or `legalworkspace:reset-admin-two-factor`).
-            'lock_after_failures' => max(3, (int) env('ADMIN_TWO_FACTOR_LOCK_AFTER_FAILURES', 10)),
-        ],
     ],
 
     /*
@@ -626,7 +613,6 @@ return [
         'failed_account_threshold' => (int) env('SECURITY_FAILED_ACCOUNT_THRESHOLD', 10),
         'failed_window_minutes' => (int) env('SECURITY_FAILED_WINDOW_MINUTES', 15),
         'failed_network_threshold' => (int) env('SECURITY_FAILED_NETWORK_THRESHOLD', 30),
-        'two_factor_failure_threshold' => (int) env('SECURITY_TWO_FACTOR_FAILURE_THRESHOLD', 5),
         // A session's "last seen" is written at most this often.
         'session_touch_minutes' => (int) env('SECURITY_SESSION_TOUCH_MINUTES', 5),
     ],
@@ -698,9 +684,7 @@ return [
         ],
     ],
     'community_admin' => [
-        // group D: moderation additions, legal library workflow, court master
-        // Longest range of the moderator activity report, in days.
-        'activity_max_days' => (int) env('MODERATION_ACTIVITY_MAX_DAYS', 366),
+        // group D: legal library workflow, court master
         // A bulk import preview (legal library JSON, court CSV) can be committed for this many minutes.
         'import_preview_minutes' => (int) env('ADMIN_IMPORT_PREVIEW_MINUTES', 60),
         // India Code material may not be reproduced without written permission (docs/LEGAL_KNOWLEDGE_BASE.md). The import
@@ -711,8 +695,7 @@ return [
     ],
 
     /*
-    | Phase 17 group D1: usage analytics, AI cost and business expenses (docs/BUSINESS_ANALYTICS.md,
-    | docs/AI_COST_MANAGEMENT.md). Tracking buffers in the cache and is written by `legalworkspace:flush-usage-analytics`
+    | Phase 17 group D1: usage analytics (docs/BUSINESS_ANALYTICS.md). Tracking buffers in the cache and is written by `legalworkspace:flush-usage-analytics`
     | (needs a shared cache store: redis or database).
     */
     'analytics' => [
@@ -722,31 +705,12 @@ return [
         'retention_days' => (int) env('ANALYTICS_RETENTION_DAYS', 400),
         // Breakdown groups (state, plan, cohort) smaller than this are merged into "other" / suppressed.
         'min_group_size' => (int) env('ANALYTICS_MIN_GROUP_SIZE', 3),
-        // Currency of AI prices, infrastructure estimates and the profitability figures.
+        // Currency of the analytics figures.
         'currency' => strtoupper((string) env('ANALYTICS_CURRENCY', 'INR')),
         'max_range_days' => (int) env('ANALYTICS_MAX_RANGE_DAYS', 400),
         'cohort_weeks' => (int) env('ANALYTICS_COHORT_WEEKS', 8),
         // Payment gateways whose rows are test / sandbox data (counted separately, never as revenue).
         'test_gateways' => $csv(env('ANALYTICS_TEST_GATEWAYS'), ['mock']),
-    ],
-
-    // Phase 17 group D2: scheduled business reports (docs/SCHEDULED_REPORTS.md). Files only on a private disk.
-    'reports' => [
-        'disk' => env('REPORTS_DISK', 'reports'),
-        'max_recipients' => (int) env('REPORTS_MAX_RECIPIENTS', 20),
-        'default_time' => env('REPORTS_DEFAULT_TIME', '07:00'),
-    ],
-
-    /*
-    | Phase 17 group C: platform growth referrals and non-cash rewards (docs/REFERRAL_AND_REWARDS.md). The program itself
-    | (on / off, rewards, qualification, limits, dates) is a Super Admin setting in `referral_settings`, off by default.
-    */
-    'referrals' => [
-        // Share link: <frontend.app_url><register_path>?ref=CODE
-        'register_path' => '/'.ltrim((string) env('REFERRAL_REGISTER_PATH', '/register'), '/'),
-        'code_length' => max(6, min(16, (int) env('REFERRAL_CODE_LENGTH', 8))),
-        // Registered referrals checked per run of legalworkspace:qualify-referrals.
-        'qualify_batch' => (int) env('REFERRAL_QUALIFY_BATCH', 500),
     ],
 
     /*
@@ -791,7 +755,7 @@ return [
             'mysqldump_path' => env('BACKUP_MYSQLDUMP_PATH') ?: null,
             'timeout_seconds' => (int) env('BACKUP_TIMEOUT_SECONDS', 1800),
             // Private disks archived when `include_files` is on (local disks only).
-            'file_disks' => $csv(env('BACKUP_FILE_DISKS'), ['documents', 'verification', 'support', 'reports']),
+            'file_disks' => $csv(env('BACKUP_FILE_DISKS'), ['documents', 'verification', 'support']),
             'timezone' => env('PLATFORM_TIMEZONE', 'Asia/Kolkata'),
         ],
         'errors' => [
@@ -807,7 +771,7 @@ return [
         ],
         'storage' => [
             // Private disks compared with their records by legalworkspace:storage-scan (report only, nothing deleted).
-            'scan_disks' => $csv(env('STORAGE_SCAN_DISKS'), ['documents', 'verification', 'support', 'reports']),
+            'scan_disks' => $csv(env('STORAGE_SCAN_DISKS'), ['documents', 'verification', 'support']),
             'largest_practices' => (int) env('STORAGE_LARGEST_PRACTICES', 10),
         ],
     ],

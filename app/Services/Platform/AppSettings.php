@@ -41,7 +41,6 @@ class AppSettings
         'failed_account_threshold' => [10, 3, 100],
         'failed_window_minutes' => [15, 5, 1440],
         'failed_network_threshold' => [30, 5, 1000],
-        'two_factor_failure_threshold' => [5, 3, 50],
     ];
 
     public const PLATFORMS = ['android', 'ios'];

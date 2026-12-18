@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Sessions in the console (Phase 19, D3): the admin sessions overview (who is in the console, two-factor, device, last
+ * Sessions in the console (Phase 19, D3): the admin sessions overview (who is in the console, device, last
  * activity; end one with re-auth and a reason) and the sessions of one advocate or client (`security.view` / `security.edit`).
  */
 class SecuritySessionController extends Controller

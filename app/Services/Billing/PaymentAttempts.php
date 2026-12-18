@@ -11,13 +11,11 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Unpaid payment attempts (Phase 17 D8): the advocate cancels one (then retries with a new payment and a new
- * request_id), and the scheduler closes attempts left `created` for a day (`abandoned`). Either way the coupon place is
- * given back. A gateway success that still arrives later is honoured by PaymentWebhooks (the money was taken).
+ * request_id), and the scheduler closes attempts left `created` for a day (`abandoned`). A gateway success that still arrives later is honoured by PaymentWebhooks (the money was taken).
  */
 class PaymentAttempts
 {
     public function __construct(
-        private readonly CouponEngine $coupons,
         private readonly BillingAuditLog $audit,
     ) {}
 
@@ -30,14 +28,13 @@ class PaymentAttempts
                 ApiAbort::with(__('payments_admin.errors.payment_not_cancellable'), 'payment_not_cancellable', 422);
             }
             $locked->forceFill(['status' => PaymentStatus::Cancelled, 'cancelled_at' => now(), 'failure_code' => 'cancelled'])->save();
-            $this->coupons->release($locked, 'cancelled');
             $this->audit->record(BillingAuditType::PaymentCancelled, $locked->user, $actor, ['payment' => $locked->uuid]);
 
             return $locked;
         });
     }
 
-    /** Attempts still `created` after a day become failed / `abandoned` (Phase 11 behaviour) and release their coupon. */
+    /** Attempts still `created` after a day become failed / `abandoned` (Phase 11 behaviour). */
     public function closeAbandoned(): int
     {
         $closed = 0;
@@ -48,7 +45,6 @@ class PaymentAttempts
                         $updated = Payment::query()->whereKey($payment->id)->where('status', PaymentStatus::Created->value)
                             ->update(['status' => PaymentStatus::Failed->value, 'failure_code' => 'abandoned', 'failed_at' => now(), 'updated_at' => now()]);
                         if ($updated > 0) {
-                            $this->coupons->release($payment, 'abandoned');
                             $closed++;
                         }
                     });

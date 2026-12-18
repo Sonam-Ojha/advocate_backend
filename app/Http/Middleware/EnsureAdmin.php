@@ -6,7 +6,6 @@ use App\Enums\AdminPermission;
 use App\Services\Admin\AdminAccess;
 use App\Services\Admin\AdminAudit;
 use App\Services\Admin\AdminSession;
-use App\Services\Admin\TwoFactor\TwoFactor;
 use App\Services\Auth\AuthSession;
 use App\Support\Api\ApiResponse;
 use Closure;
@@ -22,9 +21,6 @@ use Symfony\Component\HttpFoundation\Response;
  *  - web cookie session only: a mobile token is refused (403 admin_web_only) — Super Admin is web only;
  *  - an active `platform_admins` row (403 admin_access_required);
  *  - accounts that are also advocates / clients need the admin session from /auth/admin/login (403 admin_session_required);
- *  - Phase 19 (D2): the console opens only after the two-factor code. After the password the routes answer 403
- *    `two_factor_setup_required` (no confirmed secret) or `two_factor_required`; `admin:pending` (the two-factor routes and
- *    `GET admin/session`) admits that state;
  *  - every successful write is written to the admin audit log (unless the service already described it).
  */
 class EnsureAdmin
@@ -33,7 +29,6 @@ class EnsureAdmin
         private readonly AdminAccess $access,
         private readonly AdminSession $session,
         private readonly AdminAudit $audit,
-        private readonly TwoFactor $twoFactor,
     ) {}
 
     public function handle(Request $request, Closure $next, string $permission): Response
@@ -49,24 +44,10 @@ class EnsureAdmin
         if ($this->access->for($user) === null) {
             return ApiResponse::error(__('admin.errors.access_required'), 'admin_access_required', 403);
         }
-        if ($key === 'pending') {
-            // Phase 19 (D2): the two-factor step and `GET admin/session` — the password was checked, the code not yet.
-            if (! $this->session->valid($request, $user) && ! $this->session->isPending($request, $user)) {
-                return ApiResponse::error(__('admin.errors.session_required'), 'admin_session_required', 403);
-            }
-        } elseif (! $this->session->valid($request, $user)) {
-            // Phase 19 (D2): after the password, the console stays closed until the two-factor code.
-            if ($this->twoFactor->appliesTo($user) && $this->session->isPending($request, $user)) {
-                $admin = $this->access->for($user);
-
-                return $admin?->hasTwoFactor()
-                    ? ApiResponse::error(__('security.errors.two_factor_required'), 'two_factor_required', 403)
-                    : ApiResponse::error(__('security.errors.two_factor_setup_required'), 'two_factor_setup_required', 403);
-            }
-
+        if (! $this->session->valid($request, $user)) {
             return ApiResponse::error(__('admin.errors.session_required'), 'admin_session_required', 403);
         }
-        if (! in_array($key, ['any', 'pending'], true) && ! $this->access->can($user, $key)) {
+        if ($key !== 'any' && ! $this->access->can($user, $key)) {
             // A refused request by an admin is evidence too (D4): who tried what, without the request data.
             $this->audit->record($this->action($request), explode('.', $key)[0], $this->target($request), after: ['permission' => $key], result: 'refused');
 
@@ -82,7 +63,7 @@ class EnsureAdmin
                 $reason = $request->input('reason');
                 $this->audit->record(
                     $this->action($request),
-                    in_array($key, ['any', 'pending'], true) ? 'admins' : explode('.', $key)[0],
+                    $key === 'any' ? 'admins' : explode('.', $key)[0],
                     $this->target($request),
                     reason: is_string($reason) ? $reason : null,
                     result: $status >= 500 ? 'failed' : 'succeeded',
@@ -113,7 +94,7 @@ class EnsureAdmin
 
     private function resolve(Request $request, string $permission): string
     {
-        if ($permission === 'any' || $permission === 'pending') {
+        if ($permission === 'any') {
             return $permission;
         }
         if (! str_contains($permission, '.')) {

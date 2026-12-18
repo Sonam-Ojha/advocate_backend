@@ -213,7 +213,7 @@ class GatewayDriversTest extends TestCase
         $this->assertStringNotContainsString(self::CF_SECRET, $response->getContent());
         $this->assertStringNotContainsString('cf-test-id', $response->getContent());
 
-        $this->asAdmin($this->adminWith(['coupons.view']));
+        $this->asAdmin($this->adminWith(['invoices.view']));
         $this->getJson('/api/v1/admin/payments/providers')->assertForbidden();
     }
 }

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Admin;
 
 use App\Enums\UserStatus;
-use App\Models\ContentReport;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\AdminTestHelpers;
@@ -34,37 +33,23 @@ class ClientManagementAdminTest extends TestCase
         return $user;
     }
 
-    private function reportAbout(User $subject, User $reporter, string $reason = 'harassment'): void
-    {
-        ContentReport::query()->create([
-            'reporter_id' => $reporter->id, 'subject_type' => 'user', 'subject_id' => $subject->id, 'subject_uuid' => $subject->uuid,
-            'subject_user_id' => $subject->id, 'reason' => $reason, 'status' => 'open', 'snapshot' => ['text' => 'Snapshot secret words'],
-        ]);
-    }
-
     public function test_the_list_and_detail_show_account_data_and_counts_only(): void
     {
         $admin = $this->adminWith('support_admin');
         $client = $this->linkedClient(['name' => 'Meera Joshi']);
         $quiet = $this->clientAccount(['name' => 'Quiet Client']);
-        $this->reportAbout($client, $this->advocateWithPractice());
 
         $list = $this->asAdmin($admin)->getJson('/api/v1/admin/clients')->assertOk()->assertJsonPath('data.pagination.total', 2);
         $row = collect($list->json('data.items'))->firstWhere('uuid', $client->uuid);
         $this->assertSame(2, $row['linked_advocates']);
-        $this->assertSame(1, $row['open_reports']);
         $this->assertStringNotContainsString(self::CLIENT_RECORD_NAME, $list->getContent());
 
-        $this->getJson('/api/v1/admin/clients?reported=1')->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.items.0.uuid', $client->uuid);
-        $this->getJson('/api/v1/admin/clients?reported=0')->assertJsonPath('data.items.0.uuid', $quiet->uuid);
         $this->getJson('/api/v1/admin/clients?search=meera')->assertJsonPath('data.pagination.total', 1);
         $this->getJson('/api/v1/admin/clients?search='.substr((string) $client->phone, -6))->assertJsonPath('data.items.0.uuid', $client->uuid);
 
         $detail = $this->getJson("/api/v1/admin/clients/{$client->uuid}")->assertOk()
-            ->assertJsonPath('data.counts.linked_advocates', 2)
-            ->assertJsonPath('data.moderation.open_reports', 1)
-            ->assertJsonPath('data.moderation.open_reports_by_reason.harassment', 1);
-        foreach ([self::CLIENT_RECORD_NAME, self::CASE_TITLE, 'Snapshot secret words'] as $secret) {
+            ->assertJsonPath('data.counts.linked_advocates', 2);
+        foreach ([self::CLIENT_RECORD_NAME, self::CASE_TITLE] as $secret) {
             $this->assertStringNotContainsString($secret, $detail->getContent());
         }
 

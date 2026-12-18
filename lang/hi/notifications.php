@@ -301,13 +301,6 @@ return [
         'group_join_request' => ['title' => ':group में जुड़ने का अनुरोध', 'body' => ':name ने ":group" समूह में जुड़ने का अनुरोध किया।'],
         'group_request_approved' => ['title' => 'आप :group में जुड़ गए', 'body' => '":group" में जुड़ने का आपका अनुरोध स्वीकार किया गया।'],
     ],
-    'moderation' => [
-        'content_removed' => ['title' => 'आपकी पोस्ट हटाई गई', 'body' => 'आपकी पोस्ट ":title" समुदाय दिशानिर्देशों के अनुरूप न होने के कारण हटाई गई।'],
-        'comment_removed' => ['title' => 'आपकी टिप्पणी हटाई गई', 'body' => '":title" पर आपकी टिप्पणी समुदाय दिशानिर्देशों के अनुरूप न होने के कारण हटाई गई।'],
-        'warning' => ['title' => 'मॉडरेटर की चेतावनी', 'body' => ':reason'],
-        'restricted_community' => ['title' => 'समुदाय पहुँच सीमित', 'body' => 'आप :until तक समुदाय में पोस्ट या टिप्पणी नहीं कर सकते। आप पोस्ट पढ़ सकते हैं।'],
-        'restricted_messaging' => ['title' => 'संदेश भेजना सीमित', 'body' => 'आप :until तक संदेश नहीं भेज सकते। आप अपनी बातचीत पढ़ सकते हैं।'],
-    ],
     'admin' => [
         'invited' => ['title' => 'एडमिन कंसोल का आमंत्रण', 'body' => ':name ने आपको प्लेटफ़ॉर्म चलाने में मदद के लिए आमंत्रित किया है। स्वीकार या अस्वीकार करने के लिए वेबसाइट खोलें।'],
         'invitation_accepted' => ['title' => 'एडमिन आमंत्रण स्वीकार किया गया', 'body' => ':name ने एडमिन कंसोल का आपका आमंत्रण स्वीकार किया।'],
@@ -370,17 +363,6 @@ return [
         // Phase 16 group D
         'published' => ['title' => 'लाइब्रेरी प्रविष्टि प्रकाशित', 'body' => '":title" स्वीकृत होकर कानूनी लाइब्रेरी में प्रकाशित हो गई।'],
         'drafts_waiting' => ['title' => 'समीक्षा के लिए लाइब्रेरी ड्राफ़्ट', 'body' => 'कानूनी लाइब्रेरी की :count नई प्रविष्टियाँ स्वीकृति की प्रतीक्षा में हैं।'],
-    ],
-    'referrals' => [
-        // Phase 17 group C (प्लेटफ़ॉर्म रेफ़रल पुरस्कार)
-        'reward_extra_days' => ['title' => 'रेफ़रल पुरस्कार जोड़ा गया', 'body' => 'आपकी सदस्यता में :count अतिरिक्त दिन जोड़े गए।'],
-        'reward_extra_ai' => ['title' => 'रेफ़रल पुरस्कार जोड़ा गया', 'body' => 'इस महीने के लिए :count अतिरिक्त AI अनुरोध जोड़े गए।'],
-        'reward_feature_access' => ['title' => 'रेफ़रल पुरस्कार जोड़ा गया', 'body' => 'आपके खाते के लिए एक सुविधा :count दिनों के लिए चालू की गई।'],
-        'reward_discount_coupon' => ['title' => 'रेफ़रल पुरस्कार जोड़ा गया', 'body' => 'आपके अगले सदस्यता भुगतान के लिए आपके खाते में एक छूट कूपन जोड़ा गया।'],
-    ],
-    'business_reports' => [
-        // Phase 17 group D2: a scheduled business report is ready (Super Admin console).
-        'ready' => ['title' => 'व्यावसायिक रिपोर्ट तैयार', 'body' => ':from से :to की रिपोर्ट ":name" एडमिन कंसोल में तैयार है।'],
     ],
     // Phase 19 group B2: system operations, sent to console admins with system.view (codes only in the params).
     'system_health_alert' => ['title' => 'सिस्टम स्वास्थ्य: :check की स्थिति :status', 'body' => '":check" स्वास्थ्य जाँच की स्थिति अब :status (:code) है। कंसोल में सिस्टम स्वास्थ्य खोलें।'],

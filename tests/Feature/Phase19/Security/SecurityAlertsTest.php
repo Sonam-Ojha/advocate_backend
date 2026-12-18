@@ -166,7 +166,7 @@ class SecurityAlertsTest extends TestCase
     public function test_a_failing_alert_check_never_breaks_a_sign_in(): void
     {
         $settings = Mockery::mock(SecuritySettings::class);
-        $settings->shouldReceive('newDeviceDays', 'failedWindowMinutes', 'failedAccountThreshold', 'failedNetworkThreshold', 'twoFactorFailureThreshold')
+        $settings->shouldReceive('newDeviceDays', 'failedWindowMinutes', 'failedAccountThreshold', 'failedNetworkThreshold')
             ->andThrow(new RuntimeException('settings down'));
         $this->app->instance(SecuritySettings::class, $settings);
         $user = $this->makeUser(PlatformRole::Advocate, ['email' => 'adv@example.test', 'password' => $this->password]);

@@ -84,9 +84,8 @@ class SubscriptionChanges
      * Unused part of the running paid period (minor units), when `proration_policy` is `credit_unused`: what was actually
      * paid for the period (the latest settled payment of the subscription's plan version: amount − tax − refunds, at most
      * the version's net price) × remaining time / period length. Only for a paid period bought with a payment (never for a
-     * manual, free or trial period, nor for a coupon- or credit-settled ₹0 period); 0 otherwise. Group B uses it as a
-     * discount on the upgrade payment. Audit 2026-12-13 (KNOWN_ISSUES #181): it used to be the list price, so a 100 %
-     * coupon became full-price credit on another plan.
+     * manual, free or trial period, nor for a credit-settled ₹0 period); 0 otherwise. Group B uses it as a
+     * discount on the upgrade payment. Audit 2026-12-13 (KNOWN_ISSUES #181): it used to be the list price.
      */
     public function prorationCredit(?Subscription $subscription, ?CarbonInterface $now = null): int
     {

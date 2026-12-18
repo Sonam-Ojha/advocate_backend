@@ -26,9 +26,9 @@ Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(
     // Session: who am I, re-authentication, leave the console.
     Route::get('dashboard', [AdminDashboardController::class, 'show'])->middleware('admin:dashboard.view')->name('dashboard');
     Route::get('search', AdminSearchController::class)->middleware(['admin:any', 'throttle:search'])->name('search');
-    Route::get('session', [AdminSessionController::class, 'show'])->middleware('admin:pending')->name('session.show');
+    Route::get('session', [AdminSessionController::class, 'show'])->middleware('admin:any')->name('session.show');
     Route::post('session/reauth', [AdminSessionController::class, 'reauth'])->middleware(['admin:any', 'throttle:admin-reauth'])->name('session.reauth');
-    Route::post('session/end', [AdminSessionController::class, 'end'])->middleware('admin:pending')->name('session.end');
+    Route::post('session/end', [AdminSessionController::class, 'end'])->middleware('admin:any')->name('session.end');
 
     // Admin roles and permissions.
     Route::get('roles', [AdminRoleController::class, 'index'])->middleware('admin:roles.view')->name('roles.index');
@@ -59,7 +59,6 @@ require __DIR__.'/admin-community.php';
 // Phase 17 — business, subscriptions, payments and analytics (docs/PHASE_17_PLAN.md D19).
 require __DIR__.'/admin-business-subscriptions.php';
 require __DIR__.'/admin-business-payments.php';
-require __DIR__.'/admin-business-growth.php';
 require __DIR__.'/admin-business-analytics.php';
 require __DIR__.'/admin-business-reports.php';
 // Phase 18: remote configuration and platform control.

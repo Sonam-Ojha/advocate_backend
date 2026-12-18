@@ -81,7 +81,7 @@ class InvoiceAdminController extends Controller
                 yield [
                     $invoice->number, $invoice->issued_at?->toIso8601String(), $invoice->billed_name,
                     $this->payloads->person($invoice->user)['email'] ?? null, $invoice->plan_name, $invoice->billing_cycle,
-                    $invoice->base_minor, $invoice->discount_minor, $invoice->coupon_code, $invoice->tax_label, $invoice->tax_minor,
+                    $invoice->base_minor, $invoice->discount_minor, $invoice->tax_label, $invoice->tax_minor,
                     $invoice->amount_minor, $invoice->currency, $invoice->payment?->status->value, $invoice->transaction_reference,
                     $invoice->is_tax_invoice ? 'tax_invoice' : 'invoice_receipt',
                     $invoice->period_start?->toIso8601String(), $invoice->period_end?->toIso8601String(),
@@ -90,7 +90,7 @@ class InvoiceAdminController extends Controller
         };
 
         return CsvExport::download('invoices', [
-            'number', 'issued_at', 'billed_name', 'email', 'plan', 'billing_cycle', 'base_minor', 'discount_minor', 'coupon',
+            'number', 'issued_at', 'billed_name', 'email', 'plan', 'billing_cycle', 'base_minor', 'discount_minor',
             'tax_label', 'tax_minor', 'amount_minor', 'currency', 'payment_status', 'transaction_reference', 'kind',
             'period_start', 'period_end',
         ], $rows());

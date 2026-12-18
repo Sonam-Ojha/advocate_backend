@@ -62,12 +62,6 @@ class AdminDashboard
                 'created_in_range' => DB::table('feedback_items')->whereBetween('created_at', $range)->count(),
             ];
         }
-        if ($can('moderation.view')) {
-            $sections['moderation'] = [
-                'open_reports' => DB::table('content_reports')->where('status', 'open')->count(),
-                'reports_in_range' => DB::table('content_reports')->whereBetween('created_at', $range)->count(),
-            ];
-        }
         if ($can('billing.view')) {
             $sections['billing'] = $this->billing($range);
         }

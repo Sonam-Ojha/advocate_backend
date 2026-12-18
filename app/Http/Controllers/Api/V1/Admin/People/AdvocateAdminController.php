@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1\Admin\People;
 
 use App\Enums\PlatformRole;
-use App\Enums\RestrictionKind;
 use App\Models\AdvocateVerificationRequest;
 use App\Models\User;
 use App\Services\Billing\BillingPresenter;
@@ -14,11 +13,10 @@ use App\Support\Api\Paginated;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * Advocate management (Phase 16, group A; SUPER_ADMIN_REQUIREMENTS §5): list with search and filters, detail (account,
- * verification, subscription summary, counts only, sign-in history, notes, audit, moderation figures), suspend / restore /
+ * verification, subscription summary, counts only, sign-in history, notes, audit), suspend / restore /
  * restrict / sign out everywhere, notes, bulk actions and CSV export. Never practice data (D7).
  */
 class AdvocateAdminController extends PeopleAdminController
@@ -101,24 +99,6 @@ class AdvocateAdminController extends PeopleAdminController
             ],
             'counts' => [...$this->directory->advocateCounts($advocate), 'statistics_refreshed_at' => $advocate->advocateStatistic?->refreshed_at?->toIso8601String()],
         ]);
-    }
-
-    /** POST /api/v1/admin/advocates/{user}/restrict {kind: community|messaging, days, reason} — a Phase 14 restriction. */
-    public function restrict(Request $request, string $user): JsonResponse
-    {
-        $data = $request->validate([
-            'kind' => ['required', Rule::in([RestrictionKind::Community->value, RestrictionKind::Messaging->value])],
-            'days' => ['required', 'integer', 'min:1', 'max:365'],
-            'reason' => ['required', 'string', 'min:3', 'max:1000'],
-        ]);
-        $target = $this->accounts->find($user, PlatformRole::Advocate);
-        $restriction = $this->accounts->restrict($target, RestrictionKind::from($data['kind']), (int) $data['days'], trim($data['reason']), $request->user(), 'advocates');
-
-        return ApiResponse::success([
-            'uuid' => $restriction->uuid,
-            'kind' => $restriction->kind->value,
-            'ends_at' => $restriction->ends_at?->toIso8601String(),
-        ], __('admin_people.messages.restricted'), 201);
     }
 
     protected function exportHeader(): array

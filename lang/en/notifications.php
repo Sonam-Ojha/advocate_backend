@@ -301,13 +301,6 @@ return [
         'group_join_request' => ['title' => 'Request to join :group', 'body' => ':name asked to join the group ":group".'],
         'group_request_approved' => ['title' => 'You joined :group', 'body' => 'Your request to join ":group" was approved.'],
     ],
-    'moderation' => [
-        'content_removed' => ['title' => 'Your post was removed', 'body' => 'Your post ":title" was removed because it does not follow the community guidelines.'],
-        'comment_removed' => ['title' => 'Your comment was removed', 'body' => 'Your comment on ":title" was removed because it does not follow the community guidelines.'],
-        'warning' => ['title' => 'Warning from the moderators', 'body' => ':reason'],
-        'restricted_community' => ['title' => 'Community access restricted', 'body' => 'You cannot post or comment in the community until :until. You can still read posts.'],
-        'restricted_messaging' => ['title' => 'Messaging restricted', 'body' => 'You cannot send messages until :until. You can still read your conversations.'],
-    ],
     'admin' => [
         'invited' => ['title' => 'Invitation to the admin console', 'body' => ':name invited you to help run the platform. Open the website to accept or decline.'],
         'invitation_accepted' => ['title' => 'Admin invitation accepted', 'body' => ':name accepted your invitation to the admin console.'],
@@ -370,17 +363,6 @@ return [
         // Phase 16 group D
         'published' => ['title' => 'Library entry published', 'body' => '":title" was approved and published in the legal library.'],
         'drafts_waiting' => ['title' => 'Library drafts to review', 'body' => ':count new legal library entries are waiting for approval.'],
-    ],
-    'referrals' => [
-        // Phase 17 group C (platform referral rewards, docs/REFERRAL_AND_REWARDS.md)
-        'reward_extra_days' => ['title' => 'Referral reward added', 'body' => ':count extra days were added to your subscription.'],
-        'reward_extra_ai' => ['title' => 'Referral reward added', 'body' => ':count extra AI requests were added for this month.'],
-        'reward_feature_access' => ['title' => 'Referral reward added', 'body' => 'A feature was switched on for your account for :count days.'],
-        'reward_discount_coupon' => ['title' => 'Referral reward added', 'body' => 'A discount coupon was added to your account for your next subscription payment.'],
-    ],
-    'business_reports' => [
-        // Phase 17 group D2: a scheduled business report is ready (Super Admin console).
-        'ready' => ['title' => 'Business report ready', 'body' => 'The report ":name" for :from to :to is ready in the admin console.'],
     ],
     // Phase 19 group B2: system operations, sent to console admins with system.view (codes only in the params).
     'system_health_alert' => ['title' => 'System health: :check is :status', 'body' => 'The ":check" health check is now :status (:code). Open System health in the console.'],

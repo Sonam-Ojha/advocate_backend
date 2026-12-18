@@ -39,8 +39,6 @@ class UserSessions
 
     public const ACCOUNT_INACTIVE = 'account_inactive';
 
-    public const TWO_FACTOR_RESET = 'two_factor_reset';
-
     /** A new sign-in in the same browser replaced this session's row. */
     public const REPLACED = 'replaced';
 

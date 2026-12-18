@@ -43,7 +43,6 @@ Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(
         Route::post('{user}/suspend', 'suspend')->whereUuid('user')->middleware(['admin:advocates.suspend', 'admin.reauth'])->name('suspend');
         Route::post('{user}/restore', 'restore')->whereUuid('user')->middleware(['admin:advocates.suspend', 'admin.reauth'])->name('restore');
         Route::post('{user}/revoke-sessions', 'revokeSessions')->whereUuid('user')->middleware(['admin:advocates.suspend', 'admin.reauth'])->name('revoke-sessions');
-        Route::post('{user}/restrict', 'restrict')->whereUuid('user')->middleware(['admin:advocates.suspend', 'admin.reauth'])->name('restrict');
         Route::post('{user}/notes', 'storeNote')->whereUuid('user')->middleware('admin:advocates.edit')->name('notes.store');
     });
     Route::post('advocates/{user}/require-reverification', [VerificationAdminController::class, 'requireReverification'])

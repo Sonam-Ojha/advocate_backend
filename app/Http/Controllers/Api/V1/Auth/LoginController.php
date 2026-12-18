@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Services\Admin\AdminAccess;
 use App\Services\Admin\AdminAudit;
 use App\Services\Admin\AdminSession;
-use App\Services\Admin\TwoFactor\TwoFactor;
 use App\Services\Auth\AuthEvents;
 use App\Services\Auth\AuthSession;
 use App\Support\Api\ApiAbort;
@@ -28,7 +27,6 @@ class LoginController extends Controller
         private readonly AdminAccess $admins,
         private readonly AdminSession $adminSession,
         private readonly AdminAudit $audit,
-        private readonly TwoFactor $twoFactor,
     ) {}
 
     /**
@@ -68,22 +66,12 @@ class LoginController extends Controller
         }
 
         $payload = $this->session->start($request, $user, AuthMethod::Password, false);
-        // Phase 19 (D2): the console opens only after the two-factor code. The password step leaves the session pending
-        // (also a fresh re-authentication); `two_factor` tells the website what comes next: `setup` (no confirmed secret
-        // yet) or `challenge` (enter a code), or null where two-factor does not apply (local / testing only).
-        $next = null;
-        if ($this->twoFactor->appliesTo($user)) {
-            $this->adminSession->pending($request, $user);
-            $next = $this->admins->for($user)?->hasTwoFactor() ? 'challenge' : 'setup';
-        } else {
-            $this->adminSession->start($request, $user);
-        }
-        $this->audit->record('admin.sign_in', 'admins', ['type' => 'user', 'uuid' => $user->uuid], after: ['two_factor' => $next ?? 'not_required'], actor: $user);
-        // The user payload was built before the admin state existed: rebuild it (`admin.session_active`, `admin.two_factor`).
+        $this->adminSession->start($request, $user);
+        $this->audit->record('admin.sign_in', 'admins', ['type' => 'user', 'uuid' => $user->uuid], actor: $user);
+        // The user payload was built before the admin state existed: rebuild it (`admin.session_active`).
         $payload['user'] = UserResource::make($user->fresh())->resolve($request);
-        $payload['two_factor'] = $next;
 
-        return ApiResponse::success($payload, $next === null ? __('auth_api.signed_in') : __('security.messages.two_factor_next'));
+        return ApiResponse::success($payload, __('auth_api.signed_in'));
     }
 
     private function attempt(LoginRequest $request, bool $admin): User

@@ -4,7 +4,6 @@ namespace App\Services\Community;
 
 use App\Enums\PlatformRole;
 use App\Enums\PostKind;
-use App\Enums\RestrictionKind;
 use App\Models\CommunityBookmark;
 use App\Models\CommunityCategory;
 use App\Models\CommunityComment;
@@ -15,7 +14,6 @@ use App\Models\CommunityPostAttachment;
 use App\Models\User;
 use App\Services\Messaging\ChatNotices;
 use App\Services\Messaging\MessageFiles;
-use App\Services\Moderation\Restrictions;
 use App\Support\Api\ApiAbort;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -25,14 +23,13 @@ use Illuminate\Support\Facades\DB;
 /**
  * The advocate community (Phase 14): posts (discussion, question, knowledge), comments with one level
  * of replies, likes, bookmarks, follows, accepted answers, trending. Advocates only. Removed posts
- * and comments stay for moderation history but are shown to nobody except their author.
+ * and comments stay in the database but are shown to nobody except their author.
  */
 class Community
 {
     public function __construct(
         private readonly CommunityGuard $guard,
         private readonly MessageFiles $files,
-        private readonly Restrictions $restrictions,
         private readonly ChatNotices $notices,
     ) {}
 
@@ -90,7 +87,6 @@ class Community
      */
     public function create(User $me, array $data, array $uploads): CommunityPost
     {
-        $this->ensureCanWrite($me);
         $recent = CommunityPost::query()->where('author_id', $me->id)->where('created_at', '>=', now()->subHour())->count();
         if ($recent >= (int) config('legalworkspace.community.hourly_posts')) {
             ApiAbort::with(__('community.errors.too_many'), 'community_rate_limited', 429);
@@ -115,7 +111,6 @@ class Community
     public function update(User $me, CommunityPost $post, array $data): CommunityPost
     {
         $this->ensureAuthor($me, $post->author_id);
-        $this->ensureCanWrite($me);
         [$title, $body] = $this->text($data['title'] ?? $post->title, $data['body'] ?? $post->body);
         $changes = ['title' => $title, 'body' => $body, 'edited_at' => now()];
         if (isset($data['category'])) {
@@ -179,7 +174,6 @@ class Community
 
     public function comment(User $me, CommunityPost $post, string $body, ?string $parentUuid): CommunityComment
     {
-        $this->ensureCanWrite($me);
         if ($post->status !== 'published') {
             ApiAbort::with(__('community.errors.post_closed'), 'post_not_open', 409);
         }
@@ -219,7 +213,6 @@ class Community
     public function updateComment(User $me, CommunityComment $comment, string $body): CommunityComment
     {
         $this->ensureAuthor($me, $comment->author_id);
-        $this->ensureCanWrite($me);
         $clean = $this->guard->clean($body, (int) config('legalworkspace.community.max_comment'))
             ?? ApiAbort::with(__('community.errors.empty'), 'community_empty', 422);
         $this->guard->check($clean);
@@ -289,11 +282,6 @@ class Community
     public function advocate(string $uuid): User
     {
         return User::query()->where('uuid', $uuid)->where('status', 'active')->role(PlatformRole::Advocate->value)->firstOrFail();
-    }
-
-    private function ensureCanWrite(User $me): void
-    {
-        $this->restrictions->ensureAllowed($me, RestrictionKind::Community);
     }
 
     private function ensureAuthor(User $me, int $authorId): void

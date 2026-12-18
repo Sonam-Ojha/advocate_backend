@@ -1,6 +1,6 @@
 <?php
 
-// Phase 17 group B: payments, coupons, refunds, disputes, invoices and reminder settings (docs/PAYMENT_ARCHITECTURE.md).
+// Phase 17 group B: payments, refunds, disputes, invoices and reminder settings (docs/PAYMENT_ARCHITECTURE.md).
 // Keys must match lang/hi/payments_admin.php (tested).
 return [
     'payment_cancelled' => 'Payment cancelled. You can start a new payment at any time.',
@@ -15,16 +15,7 @@ return [
         'purchases_disabled' => 'Plans cannot be bought right now.',
         'plan_unavailable' => 'This plan is no longer available.',
         'plan_not_invited' => 'This plan is available by invitation only.',
-        'request_id_reused' => 'This payment request was already used for a different plan or coupon. Start a new payment.',
-        'coupon_invalid' => 'This coupon code is not valid.',
-        'coupon_not_started' => 'This coupon cannot be used yet.',
-        'coupon_expired' => 'This coupon has expired.',
-        'coupon_not_for_plan' => 'This coupon does not apply to this plan.',
-        'coupon_min_amount' => 'This coupon needs a larger purchase amount.',
-        'coupon_first_purchase_only' => 'This coupon is only for a first purchase.',
-        'coupon_renewal_only' => 'This coupon is only for renewals.',
-        'coupon_limit_reached' => 'This coupon has been fully used.',
-        'coupon_user_limit_reached' => 'You have already used this coupon.',
+        'request_id_reused' => 'This payment request was already used for a different plan. Start a new payment.',
         'payment_not_cancellable' => 'Only a payment that is not finished can be cancelled.',
         'payment_not_refundable' => 'Only a paid payment can be refunded.',
         'nothing_to_refund' => 'Nothing was charged for this payment, so there is nothing to refund.',
@@ -32,11 +23,6 @@ return [
         'refund_amount_invalid' => 'The refund amount must be more than zero and no more than what is still refundable.',
         'payment_not_paid' => 'Only a paid payment can be disputed.',
         'dispute_amount_invalid' => 'The disputed amount must be more than zero and no more than the payment.',
-        'coupon_code_taken' => 'A coupon with this code already exists.',
-        'coupon_percent_range' => 'A percentage discount must be between 1 and 100.',
-        'coupon_plan_unknown' => 'One of the chosen plans does not exist.',
-        'coupon_user_unknown' => 'Choose an existing advocate account.',
-        'coupon_dates' => 'The end must be after the start.',
         'tax_details_missing' => 'Enter the seller name, state and GSTIN before issuing tax invoices.',
     ],
     // Field names used in validation messages.

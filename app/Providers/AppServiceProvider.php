@@ -94,11 +94,7 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(RateLimits::perMinute('admin-reauth'))->by('admin-reauth:'.($request->user()?->id ?? $request->ip())),
             Limit::perHour(RateLimits::perHour('admin-reauth'))->by('admin-reauth-ip:'.$request->ip()),
         ]);
-        // Phase 19 (docs/PHASE_19_PLAN.md): console two-factor codes, account sessions, crash reports from the website and the app.
-        RateLimiter::for('admin-2fa', fn (Request $request) => [
-            Limit::perMinute(RateLimits::perMinute('admin-2fa'))->by('admin-2fa:'.($request->user()?->id ?? $request->ip())),
-            Limit::perHour(RateLimits::perHour('admin-2fa'))->by('admin-2fa-ip:'.$request->ip()),
-        ]);
+        // Phase 19 (docs/PHASE_19_PLAN.md): account sessions, crash reports from the website and the app.
         RateLimiter::for('account-sessions', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('account-sessions'))->by('account-sessions:'.($request->user()?->id ?? $request->ip())));
         RateLimiter::for('client-errors', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('client-errors'))->by('client-errors:'.$request->ip()));
 
@@ -147,12 +143,11 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('finance-export', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('finance-export'))->by('finance-export:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('finance-remind', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('finance-remind'))->by('finance-remind:'.($request->user()?->id ?: $request->ip())));
 
-        // Phase 14: messaging, groups, community and reports (per account).
+        // Phase 14: messaging, groups and community (per account).
         RateLimiter::for('chat-send', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('chat-send'))->by('chat-send:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('chat-typing', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('chat-typing'))->by('chat-typing:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('chat-write', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('chat-write'))->by('chat-write:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('community-write', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('community-write'))->by('community-write:'.($request->user()?->id ?: $request->ip())));
-        RateLimiter::for('reports', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('reports'))->by('reports:'.($request->user()?->id ?: $request->ip())));
 
         // AI connection tests (Phase 09).
         RateLimiter::for('ai-test', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('ai-test'))->by('ai-test:'.($request->user()?->id ?: $request->ip())));

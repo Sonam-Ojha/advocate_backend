@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * UPI or bank details are ever stored: only the gateway's order and
  * payment ids.
  */
-#[Hidden(['id', 'user_id', 'subscription_plan_id', 'gateway_order_id', 'gateway_payment_id', 'plan_version_id', 'coupon_id', 'request_id', 'checkout_data'])]
+#[Hidden(['id', 'user_id', 'subscription_plan_id', 'gateway_order_id', 'gateway_payment_id', 'plan_version_id', 'request_id', 'checkout_data'])]
 class Payment extends Model
 {
     use HasUuids;
@@ -44,7 +44,6 @@ class Payment extends Model
             'paid_at' => 'datetime',
             'failed_at' => 'datetime',
             // Phase 17 group B.
-            'coupon_discount_minor' => 'integer',
             'credit_minor' => 'integer',
             'refunded_minor' => 'integer',
             'checkout_data' => 'array',
@@ -88,18 +87,6 @@ class Payment extends Model
     public function planVersion(): BelongsTo
     {
         return $this->belongsTo(SubscriptionPlanVersion::class, 'plan_version_id');
-    }
-
-    /** @return BelongsTo<Coupon, $this> */
-    public function coupon(): BelongsTo
-    {
-        return $this->belongsTo(Coupon::class);
-    }
-
-    /** @return HasOne<CouponRedemption, $this> */
-    public function redemption(): HasOne
-    {
-        return $this->hasOne(CouponRedemption::class);
     }
 
     /** @return HasMany<PaymentRefund, $this> */

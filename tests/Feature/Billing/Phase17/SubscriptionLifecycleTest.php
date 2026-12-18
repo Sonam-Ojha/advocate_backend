@@ -151,7 +151,7 @@ class SubscriptionLifecycleTest extends TestCase
         $this->assertSame(15000, $preview['credit_minor']);
         $this->assertSame(90000 - 15000, $preview['quote']['payable_minor']);
 
-        // A period settled with a 100 % coupon (Rs 0) gives no credit; a half-price coupon gives half.
+        // A period settled with Rs 0 gives no credit; a half-price payment gives half.
         $this->freezeNow('2027-03-01 00:00');
         $coupon = $this->practiceOwner();
         $this->activatePlan($coupon, $basic->fresh(), now()->addDays(30));
@@ -284,11 +284,11 @@ class SubscriptionLifecycleTest extends TestCase
 
     public function test_an_admin_never_grants_benefits_to_their_own_account(): void
     {
-        // An advocate invited to the console with every billing, AI, feature and coupon permission.
+        // An advocate invited to the console with every billing, AI, and feature permission.
         $self = $this->practiceOwner();
         $subscription = $this->activatePlan($self, $this->billingPlan(['code' => 'self']), now()->addDays(10));
         $this->adminWith(['billing.view', 'billing.edit', 'complimentary.view', 'complimentary.create', 'complimentary.edit',
-            'subscriptions.view', 'subscriptions.edit', 'ai.view', 'ai.edit', 'features.view', 'features.edit', 'coupons.view', 'coupons.edit'], $self);
+            'subscriptions.view', 'subscriptions.edit', 'ai.view', 'ai.edit', 'features.view', 'features.edit'], $self);
         $this->asAdmin($self);
         $mine = $self->uuid;
         $refused = fn ($response) => $response->assertForbidden()->assertJsonPath('code', 'not_yourself');
@@ -298,7 +298,6 @@ class SubscriptionLifecycleTest extends TestCase
         $refused($this->postJson("/api/v1/admin/subscriptions/{$subscription->uuid}/suspend", ['reason' => 'Myself']));
         $refused($this->postJson("/api/v1/admin/ai/users/{$mine}/adjustments", ['period' => 'month', 'extra_requests' => 1000, 'reason' => 'For me']));
         $refused($this->postJson('/api/v1/admin/features/ai_assistant/overrides', ['scope' => 'user', 'target' => $mine, 'enabled' => true, 'reason' => 'For me']));
-        $refused($this->postJson('/api/v1/admin/coupons', ['code' => 'MINEONLY', 'name' => 'Mine', 'type' => 'percent', 'value' => 100, 'user' => $mine, 'reason' => 'For me']));
         $this->assertDatabaseCount('complimentary_accesses', 0);
 
         // The same admin can still act for someone else.

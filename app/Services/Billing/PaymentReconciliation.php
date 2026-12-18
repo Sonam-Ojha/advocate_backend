@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
  * stores `reconciliation_status` (matched | mismatch) + `reconciled_at` + a stable code. Run daily for recent payments
  * (`legalworkspace:reconcile-payments`), by an admin for one payment or a range, and for the advocate's own "check
  * status" (status verification). Only the configured drivers are asked (the mock sandbox in development); payments of 0
- * (`coupon` / `credit`) match by definition.
+ * (`credit`) match by definition.
  *
  * When the gateway says paid (or failed) and our row is still open, the result is applied through
  * PaymentWebhooks::applyStatus() — the single path that marks payments paid — so a missed webhook is recovered exactly

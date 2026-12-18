@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Analytics;
 
-use App\Enums\ExpenseCategory;
 use App\Enums\UsageFeature;
 use Illuminate\Support\Arr;
 use Tests\TestCase;
@@ -19,13 +18,10 @@ class AnalyticsTranslationsTest extends TestCase
         $this->assertSame($en, $hi);
 
         foreach (['en', 'hi'] as $locale) {
-            foreach (ExpenseCategory::cases() as $c) {
-                $this->assertNotSame("analytics.expense_categories.{$c->value}", __("analytics.expense_categories.{$c->value}", [], $locale));
-            }
             foreach (UsageFeature::cases() as $f) {
                 $this->assertNotSame("analytics.features.{$f->value}", __("analytics.features.{$f->value}", [], $locale));
             }
         }
-        $this->assertNotSame(__('analytics.profit_disclaimer', [], 'en'), __('analytics.profit_disclaimer', [], 'hi'));
+        $this->assertNotSame(__('analytics.district_unavailable', [], 'en'), __('analytics.district_unavailable', [], 'hi'));
     }
 }

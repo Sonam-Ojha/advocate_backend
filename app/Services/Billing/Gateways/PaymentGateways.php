@@ -12,8 +12,8 @@ namespace App\Services\Billing\Gateways;
  * Phase 17 (D8, D9): the gateway is chosen per platform. The website (and
  * plain API clients) use BILLING_GATEWAY; the Android and iOS apps have no
  * purchase flow until Play Billing / StoreKit are integrated, so their
- * gateway is always `none` (docs/PAYMENT_ARCHITECTURE.md). `coupon` and
- * `credit` are not drivers: they mark payments of 0 settled without a gateway.
+ * gateway is always `none` (docs/PAYMENT_ARCHITECTURE.md). `credit` is
+ * not a driver: it marks payments of 0 settled without a gateway.
  */
 class PaymentGateways
 {
@@ -24,8 +24,8 @@ class PaymentGateways
         'cashfree' => CashfreeGateway::class,
     ];
 
-    /** Payments of 0 settled without a gateway (a 100 % coupon, or an upgrade fully covered by the proration credit). */
-    public const NO_GATEWAY = ['coupon', 'credit'];
+    /** Payments of 0 settled without a gateway (an upgrade fully covered by the proration credit). */
+    public const NO_GATEWAY = ['credit'];
 
     /** Platforms that may never start a purchase until store billing exists (D9). */
     public const STORE_PLATFORMS = ['android', 'ios'];

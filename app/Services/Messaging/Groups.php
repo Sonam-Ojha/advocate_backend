@@ -10,13 +10,11 @@ use App\Enums\GroupPosting;
 use App\Enums\GroupVisibility;
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
-use App\Enums\RestrictionKind;
 use App\Models\Conversation;
 use App\Models\ConversationMember;
 use App\Models\ConversationRequest;
 use App\Models\Organization;
 use App\Models\User;
-use App\Services\Moderation\Restrictions;
 use App\Support\Api\ApiAbort;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -35,7 +33,6 @@ class Groups
         private readonly Contacts $contacts,
         private readonly Messages $messages,
         private readonly MessageFiles $files,
-        private readonly Restrictions $restrictions,
         private readonly ChatNotices $notices,
         private readonly Realtime $realtime,
     ) {}
@@ -48,7 +45,6 @@ class Groups
         if (! $this->contacts->isAdvocate($me)) {
             ApiAbort::with(__('chat.errors.advocates_only'), 'advocates_only', 403);
         }
-        $this->restrictions->ensureAllowed($me, RestrictionKind::Messaging);
         $created = Conversation::query()->where('created_by', $me->id)->where('type', ConversationType::Group->value)
             ->where('created_at', '>=', now()->subDay())->count();
         if ($created >= (int) config('legalworkspace.messaging.daily_groups')) {
@@ -164,7 +160,6 @@ class Groups
         if (! $this->contacts->isAdvocate($me) || $group->visibility !== GroupVisibility::PublicGroup || $group->isClosed()) {
             throw (new ModelNotFoundException)->setModel(Conversation::class);
         }
-        $this->restrictions->ensureAllowed($me, RestrictionKind::Messaging);
         if ($group->activeMembers()->where('user_id', $me->id)->exists()) {
             return 'joined';
         }
@@ -237,7 +232,6 @@ class Groups
         }
         $group = $request->conversation;
         if ($accept) {
-            $this->restrictions->ensureAllowed($me, RestrictionKind::Messaging);
             if ($group->isClosed()) {
                 ApiAbort::with(__('chat.errors.closed'), 'conversation_closed', 423);
             }

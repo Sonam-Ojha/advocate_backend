@@ -21,10 +21,10 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Throwable;
 
 /**
- * Suspicious sign-in alerts (Phase 19, D4). Called by `AuthEvents` after a sign-in event is recorded and by the two-factor
- * service; the only writer of `security_alerts` rows. Every entry point is wrapped: an alert never breaks a sign-in.
+ * Suspicious sign-in alerts (Phase 19, D4). Called by `AuthEvents` after a sign-in event is recorded; the only writer
+ * of `security_alerts` rows. Every entry point is wrapped: an alert never breaks a sign-in.
  *
- * Rules: `new_device`, `failed_attempts_account`, `failed_attempts_network`, `admin_new_device`, `admin_two_factor_failures`
+ * Rules: `new_device`, `failed_attempts_account`, `failed_attempts_network`, `admin_new_device`
  * (thresholds from SecuritySettings). One row per rule, subject and hour (`dedupe_key`), later matches raise `occurrences`.
  * People are told through the Notifier (category `account_updates`): `security_new_sign_in` (website and console sign-ins;
  * app sign-ins keep their existing new-device notice), `security_failed_attempts` (at most once an hour); admins with
@@ -106,21 +106,6 @@ class SecurityAlerts
                     $this->raise(SecurityAlertRule::FailedAttemptsNetwork, null, $network, null, $channel,
                         'n'.$network, ['failures' => $failures, 'accounts' => $accounts, 'window_minutes' => $window]);
                 }
-            }
-        });
-    }
-
-    /** Wrong two-factor codes in a row for a console admin ($failures = the run so far). */
-    public function twoFactorFailures(User $user, int $failures, ?string $ip, ?string $userAgent): void
-    {
-        $this->safely(function () use ($user, $failures, $ip, $userAgent) {
-            if ($failures < $this->settings->twoFactorFailureThreshold()) {
-                return;
-            }
-            [, $created] = $this->raise(SecurityAlertRule::AdminTwoFactorFailures, $user, NetworkMask::mask($ip),
-                DeviceLabel::fromUserAgent($userAgent), AuthChannel::Web->value, 'u'.$user->id, ['failures' => $failures]);
-            if ($created) {
-                $this->tellFailures($user);
             }
         });
     }

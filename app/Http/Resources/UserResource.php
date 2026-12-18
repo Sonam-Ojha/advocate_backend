@@ -73,8 +73,6 @@ class UserResource extends JsonResource
         $session = app(AdminSession::class);
         $summary['session_active'] = $session->valid($request, $user, touch: false);
         $summary['reauth_fresh'] = $session->recentlyReauthenticated($request);
-        // Phase 19 (D2): {required, enabled, passed, pending, recovery_codes_left}; the console opens only when passed.
-        $summary['two_factor'] = $session->twoFactorState($request, $user);
 
         return $summary;
     }

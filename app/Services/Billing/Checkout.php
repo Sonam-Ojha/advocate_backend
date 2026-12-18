@@ -6,7 +6,6 @@ use App\Enums\BillingAuditType;
 use App\Enums\ComplimentaryType;
 use App\Enums\PaymentStatus;
 use App\Enums\SubscriptionStatus;
-use App\Models\Coupon;
 use App\Models\Payment;
 use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
@@ -27,12 +26,11 @@ use Illuminate\Support\Facades\Log;
  * renewal and an upgrade (immediate, with the proration credit of group A's SubscriptionChanges).
  *
  *  - `request_id` (client idempotency key, unique per advocate): the same key returns the same payment; a key reused
- *    for a different plan or coupon is refused (`request_id_reused`). A retry after a failure uses a new key.
+ *    for a different plan is refused (`request_id_reused`). A retry after a failure uses a new key.
  *  - The Android and iOS apps cannot buy (D9, `store_billing_required`); purchases follow group A's free launch settings
  *    and plan availability (PlanCatalog::purchaseRefusal()).
- *  - A coupon is checked and reserved with its row locked (CouponEngine). When nothing is left to pay (a 100 % coupon,
- *    or an upgrade covered by the credit) the payment is settled without a gateway (`coupon` / `credit`) through the
- *    same webhook path, so activation, invoice and audit are identical.
+ *  - When nothing is left to pay (an upgrade covered by the credit) the payment is settled without a gateway (`credit`)
+ *    through the same webhook path, so activation, invoice and audit are identical.
  */
 class Checkout
 {
@@ -41,22 +39,20 @@ class Checkout
         private readonly ComplimentaryAccessManager $complimentary,
         private readonly BillingAuditLog $audit,
         private readonly PaymentPricing $pricing,
-        private readonly CouponEngine $coupons,
         private readonly PaymentWebhooks $webhooks,
     ) {}
 
     /**
-     * @param  array{request_id?: ?string, coupon?: ?string, platform?: string}  $options
+     * @param  array{request_id?: ?string, platform?: string}  $options
      * @return array{payment: Payment, checkout: array<string, mixed>, reused: bool}
      */
     public function start(User $user, SubscriptionPlan $plan, array $options = []): array
     {
         $requestId = isset($options['request_id']) && $options['request_id'] !== '' ? (string) $options['request_id'] : null;
-        $couponCode = isset($options['coupon']) && trim((string) $options['coupon']) !== '' ? Coupon::normalize((string) $options['coupon']) : null;
         $platform = (string) ($options['platform'] ?? 'web');
 
         if ($requestId !== null && ($existing = $this->existing($user, $requestId)) !== null) {
-            return $this->reuse($existing, $plan, $couponCode);
+            return $this->reuse($existing, $plan);
         }
 
         if (in_array($platform, PaymentGateways::STORE_PLATFORMS, true)) {
@@ -80,22 +76,13 @@ class Checkout
         $gateway = $this->gateways->forPlatform($platform);
 
         // A first look without locks (fast refusal, and the gateway check before anything is written).
-        $couponDiscount = 0;
-        if ($couponCode !== null) {
-            $couponDiscount = $this->couponDiscount($couponCode, $user, $plan, $version->currency, $this->pricing->couponBase($version), false)['discount'];
-        }
-        if ($this->pricing->quote($version, $preview['credit_minor'], $couponDiscount)['payable_minor'] > 0 && $gateway === null) {
+        if ($this->pricing->quote($version, $preview['credit_minor'])['payable_minor'] > 0 && $gateway === null) {
             ApiAbort::with(__('billing.errors.payments_unavailable'), 'payments_unavailable', 503);
         }
 
         try {
-            $payment = DB::transaction(function () use ($user, $plan, $version, $preview, $couponCode, $requestId, $platform, $gateway) {
-                $coupon = null;
-                $discount = 0;
-                if ($couponCode !== null) {
-                    ['coupon' => $coupon, 'discount' => $discount] = $this->couponDiscount($couponCode, $user, $plan, $version->currency, $this->pricing->couponBase($version), true);
-                }
-                $quote = $this->pricing->quote($version, $preview['credit_minor'], $discount);
+            $payment = DB::transaction(function () use ($user, $plan, $version, $preview, $requestId, $platform, $gateway) {
+                $quote = $this->pricing->quote($version, $preview['credit_minor']);
                 $free = $quote['payable_minor'] === 0;
                 if (! $free && $gateway === null) {
                     ApiAbort::with(__('billing.errors.payments_unavailable'), 'payments_unavailable', 503);
@@ -108,14 +95,11 @@ class Checkout
                     'plan_version_id' => $version->id,
                     'request_id' => $requestId,
                     'platform' => $platform,
-                    'gateway' => $free ? ($coupon !== null ? 'coupon' : 'credit') : $gateway->key(),
+                    'gateway' => $free ? 'credit' : $gateway->key(),
                     'status' => PaymentStatus::Created,
                     'purpose' => $preview['kind'] === 'upgrade' ? 'upgrade' : ($renewal ? 'renewal' : 'new'),
                     'base_minor' => $quote['base_minor'],
-                    'discount_minor' => $quote['discount_minor'] + $quote['extra_discount_minor'] + $quote['credit_minor'],
-                    'coupon_id' => $coupon?->id,
-                    'coupon_code' => $coupon?->code,
-                    'coupon_discount_minor' => $quote['extra_discount_minor'],
+                    'discount_minor' => $quote['discount_minor'] + $quote['credit_minor'],
                     'credit_minor' => $quote['credit_minor'],
                     'tax_minor' => $quote['tax_minor'],
                     'amount_minor' => $quote['payable_minor'],
@@ -132,9 +116,6 @@ class Checkout
                         'version' => $version->version,
                     ],
                 ]);
-                if ($coupon !== null) {
-                    $this->coupons->reserve($coupon, $user, $payment, $quote['extra_discount_minor']);
-                }
 
                 return $payment;
             });
@@ -145,7 +126,7 @@ class Checkout
                 throw new \RuntimeException('Payment could not be created.');
             }
 
-            return $this->reuse($existing, $plan, $couponCode);
+            return $this->reuse($existing, $plan);
         }
 
         $this->audit->record(BillingAuditType::PaymentCreated, $user, $user, array_filter([
@@ -156,7 +137,6 @@ class Checkout
             'amount_minor' => $payment->amount_minor,
             'currency' => $payment->currency,
             'purpose' => $payment->purpose,
-            'coupon' => $payment->coupon_code,
             'credit_minor' => $payment->credit_minor ?: null,
         ], fn ($v) => $v !== null));
 
@@ -173,10 +153,7 @@ class Checkout
             $order = $gateway->createOrder($payment);
         } catch (PaymentGatewayException $e) {
             Log::warning('Payment order could not be created.', ['gateway' => $gateway->key(), 'error' => $e->errorCode]);
-            DB::transaction(function () use ($payment, $e) {
-                $payment->forceFill(['status' => PaymentStatus::Failed, 'failure_code' => $e->errorCode, 'failed_at' => now()])->save();
-                $this->coupons->release($payment, 'gateway_error');
-            });
+            $payment->forceFill(['status' => PaymentStatus::Failed, 'failure_code' => $e->errorCode, 'failed_at' => now()])->save();
             ApiAbort::with(__('billing.errors.payments_unavailable'), 'payments_unavailable', 503);
         }
 
@@ -197,30 +174,15 @@ class Checkout
         return $payment->refresh()->load('invoice');
     }
 
-    /** @return array{coupon: ?Coupon, discount: int} */
-    private function couponDiscount(string $code, User $user, SubscriptionPlan $plan, string $currency, int $amount, bool $lock): array
-    {
-        $coupon = $this->coupons->find($code, $lock);
-        if ($coupon === null) {
-            $this->refuse('coupon_invalid', 422);
-        }
-        $result = $this->coupons->evaluate($coupon, $user, $plan, $amount, $currency);
-        if ($result['refusal'] !== null) {
-            $this->refuse($result['refusal'], 422);
-        }
-
-        return ['coupon' => $coupon, 'discount' => $result['discount_minor']];
-    }
-
     private function existing(User $user, string $requestId): ?Payment
     {
         return Payment::query()->with(['plan', 'invoice'])->where('user_id', $user->id)->where('request_id', $requestId)->first();
     }
 
     /** @return array{payment: Payment, checkout: array<string, mixed>, reused: bool} */
-    private function reuse(Payment $payment, SubscriptionPlan $plan, ?string $couponCode): array
+    private function reuse(Payment $payment, SubscriptionPlan $plan): array
     {
-        if ($payment->subscription_plan_id !== $plan->id || $payment->coupon_code !== $couponCode) {
+        if ($payment->subscription_plan_id !== $plan->id) {
             $this->refuse('request_id_reused', 409);
         }
 

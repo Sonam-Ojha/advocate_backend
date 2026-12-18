@@ -1,7 +1,7 @@
 <?php
 
 /*
-| Phase 16, module group D: moderation additions, legal knowledge workflow, court master data (admin and user side).
+| Phase 16, module group D: legal knowledge workflow, court master data (admin and user side).
 | Required from routes/api/admin.php inside the `auth:sanctum` + `active` group. Admin routes: prefix `admin/…`, middleware
 | `admin:<permission>` + `throttle:admin-api` (+ `admin.reauth` for sensitive actions). User-side routes keep the usual
 | `permission:portal.*.access` checks (and `subscription` / `feature:` where the module needs them).
@@ -9,18 +9,9 @@
 
 use App\Http\Controllers\Api\V1\Admin\CourtMasterController;
 use App\Http\Controllers\Api\V1\Admin\LegalWorkflowController;
-use App\Http\Controllers\Api\V1\Admin\ModerationQueueController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(function () {
-    // ── Moderation queue additions (no endpoint opens a private conversation) ──
-    Route::prefix('moderation')->name('moderation.')->group(function () {
-        Route::patch('reports/{report}/priority', [ModerationQueueController::class, 'priority'])->whereUuid('report')->middleware('admin:moderation.edit')->name('reports.priority');
-        Route::post('reports/{report}/assign', [ModerationQueueController::class, 'assign'])->whereUuid('report')->middleware('admin:moderation.edit')->name('reports.assign');
-        Route::get('moderators', [ModerationQueueController::class, 'moderators'])->middleware('admin:moderation.view')->name('moderators');
-        Route::get('activity', [ModerationQueueController::class, 'activity'])->middleware('admin:moderation.view')->name('activity');
-    });
-
     // ── Legal library workflow (the library routes themselves are in v1.php under admin/ai/library) ──
     Route::prefix('ai/library')->name('ai.library.')->group(function () {
         Route::get('categories', [LegalWorkflowController::class, 'categories'])->middleware('admin:legal.view')->name('categories');

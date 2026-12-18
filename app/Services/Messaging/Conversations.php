@@ -4,12 +4,10 @@ namespace App\Services\Messaging;
 
 use App\Enums\ConversationRole;
 use App\Enums\ConversationType;
-use App\Enums\RestrictionKind;
 use App\Models\Conversation;
 use App\Models\ConversationMember;
 use App\Models\LegalCase;
 use App\Models\User;
-use App\Services\Moderation\Restrictions;
 use App\Support\Api\ApiAbort;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -25,7 +23,6 @@ class Conversations
     public function __construct(
         private readonly Contacts $contacts,
         private readonly ConversationAccess $access,
-        private readonly Restrictions $restrictions,
     ) {}
 
     public function direct(User $me, User $other): ConversationMember
@@ -42,7 +39,6 @@ class Conversations
         if (! $this->contacts->canMessage($me, $other)) {
             ApiAbort::with(__('chat.errors.not_allowed'), 'messaging_not_allowed', 403);
         }
-        $this->restrictions->ensureAllowed($me, RestrictionKind::Messaging);
         $this->ensureDailyLimit($me);
 
         try {

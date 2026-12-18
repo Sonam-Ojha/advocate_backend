@@ -8,7 +8,7 @@ use App\Support\Api\ApiAbort;
  * Keeps client and case details out of the public community (Phase 14). Text that looks like a CNR
  * number, an Indian mobile number or an email address is refused with `community_confidential`, and
  * the author must confirm that the post names no client. It is a safety net, not a guarantee: the
- * community guidelines remain the author's responsibility.
+ * the content remains the author's responsibility.
  */
 class CommunityGuard
 {

@@ -64,7 +64,7 @@ class ClientAdminController extends PeopleAdminController
 
     protected function exportHeader(): array
     {
-        return ['uuid', 'name', 'email', 'phone', 'status', 'linked_advocates', 'open_reports', 'last_login_at', 'joined_at'];
+        return ['uuid', 'name', 'email', 'phone', 'status', 'linked_advocates', 'last_login_at', 'joined_at'];
     }
 
     protected function exportRows(iterable $users): iterable
@@ -72,7 +72,7 @@ class ClientAdminController extends PeopleAdminController
         foreach ($users as $u) {
             $row = $this->payloads->clientRow($u);
             yield [$row['uuid'], $row['name'], $row['email'], $row['phone'], $row['status'], $row['linked_advocates'],
-                $row['open_reports'], $row['last_login_at'], $row['created_at']];
+                $row['last_login_at'], $row['created_at']];
         }
     }
 }

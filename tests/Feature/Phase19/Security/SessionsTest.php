@@ -199,7 +199,6 @@ class SessionsTest extends TestCase
         $owner = $this->ownerAdmin();
         $security = $this->adminWith(['security.view', 'security.edit']);
         $other = $this->adminWith(['dashboard.view']);
-        $this->enableTwoFactor($other);
         foreach ([$owner, $other, $security] as $admin) {
             $this->asAdmin($admin)->getJson('/api/v1/admin/session')->assertOk();
         }
@@ -210,7 +209,6 @@ class SessionsTest extends TestCase
         $mine = $items->firstWhere('admin.is_me', true);
         $theirs = $items->first(fn ($i) => $i['admin']['name'] === $other->name);
         $ownerItem = $items->firstWhere('admin.is_owner', true);
-        $this->assertTrue($theirs['admin']['two_factor_enabled']);
         $this->assertStringContainsString('•', (string) $theirs['admin']['email']);
         $this->assertArrayHasKey('network', $theirs);
 

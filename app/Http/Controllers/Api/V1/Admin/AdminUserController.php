@@ -166,8 +166,6 @@ class AdminUserController extends Controller
             'is_me' => $admin->user_id === $me->id,
             'role' => $admin->role === null ? null : ['uuid' => $admin->role->uuid, 'key' => $admin->role->key, 'name' => $this->roles->displayName($admin->role)],
             'status' => $admin->status->value,
-            // Phase 19 (D2): shown on the admin list; the Owner Admin resets it (POST admin/admins/{uuid}/reset-two-factor).
-            'two_factor' => ['enabled' => $admin->hasTwoFactor(), 'confirmed_at' => $admin->two_factor_confirmed_at?->toIso8601String()],
             'status_reason' => $admin->status_reason,
             'status_changed_at' => $admin->status_changed_at?->toIso8601String(),
             'granted_by' => $admin->grantedBy?->name,

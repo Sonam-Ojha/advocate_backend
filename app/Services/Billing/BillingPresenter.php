@@ -90,7 +90,6 @@ class BillingPresenter
             'failed_at' => $payment->failed_at?->toIso8601String(),
             'created_at' => $payment->created_at?->toIso8601String(),
             // Phase 17 group B (docs/PAYMENT_ARCHITECTURE.md).
-            'coupon' => $payment->coupon_code === null ? null : ['code' => $payment->coupon_code, 'discount_minor' => (int) $payment->coupon_discount_minor],
             'credit_minor' => (int) ($payment->credit_minor ?? 0),
             'refunded_minor' => (int) ($payment->refunded_minor ?? 0),
             'refund_status' => $payment->refundState(),
@@ -151,7 +150,7 @@ class BillingPresenter
     }
 
     /**
-     * person() for lists: email and phone masked like payments, invoices and coupons (docs/ADMIN_SECURITY.md §4: full
+     * person() for lists: email and phone masked like payments and invoices (docs/ADMIN_SECURITY.md §4: full
      * contacts only on a detail page; KNOWN_ISSUES #185).
      *
      * @return array<string, mixed>|null

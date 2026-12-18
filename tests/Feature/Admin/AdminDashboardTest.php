@@ -46,7 +46,7 @@ class AdminDashboardTest extends TestCase
         $series = collect($response->json('data.sections.people.registrations.advocate'));
         $this->assertCount(12, $series);
         $this->assertSame(2, $series->firstWhere('date', '2026-12-12')['count']);
-        foreach (['locations', 'verification', 'support', 'feedback', 'moderation', 'billing', 'ai'] as $section) {
+        foreach (['locations', 'verification', 'support', 'feedback', 'billing', 'ai'] as $section) {
             $this->assertNotNull($response->json("data.sections.$section"), $section);
         }
     }

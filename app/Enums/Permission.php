@@ -22,6 +22,4 @@ enum Permission: string
     // Phase 12: court data providers, court directory, board reporters.
     case ManageCourts = 'admin.courts.manage';
 
-    // Phase 14: community moderation (reports, content removal, warnings, restrictions, suspensions).
-    case ModerateCommunity = 'admin.community.moderate';
 }

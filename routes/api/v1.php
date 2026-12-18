@@ -15,7 +15,6 @@ use App\Http\Controllers\Api\V1\Admin\BillingSubscriberController;
 use App\Http\Controllers\Api\V1\Admin\CourtAdminController;
 use App\Http\Controllers\Api\V1\Admin\CourtProviderController;
 use App\Http\Controllers\Api\V1\Admin\LegalLibraryAdminController;
-use App\Http\Controllers\Api\V1\Admin\ModerationController;
 use App\Http\Controllers\Api\V1\Ai\AiAssistantController;
 use App\Http\Controllers\Api\V1\Ai\AiConversationController;
 use App\Http\Controllers\Api\V1\Ai\LegalLibraryController;
@@ -520,7 +519,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         // Phase 17 (docs/PHASE_17_PLAN.md): one file per work group, required inside this advocate billing group.
         require __DIR__.'/billing-subscriptions.php';
         require __DIR__.'/billing-payments.php';
-        require __DIR__.'/billing-growth.php';
     });
 
     // ── Super Admin: plans, subscribers, complimentary access, payments, audit (Phase 11) ──
@@ -576,9 +574,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             Route::get('my/payments', [MyFeeController::class, 'payments'])->name('my.payments.index');
             Route::get('my/payments/{payment}/receipt', [MyFeeController::class, 'receipt'])->whereUuid('payment')->name('my.payments.receipt');
         });
-
-        // Phase 17 group C: the client's own platform referral code, invite history and rewards.
-        require __DIR__.'/my-referrals.php';
     });
 
     // ── Messaging and groups (Phase 14, docs/MESSAGING_AND_COMMUNITY.md) ─
@@ -647,9 +642,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         });
     });
 
-    // Reports (messages, groups, people, posts, comments): stored with a snapshot for moderators.
-    Route::post('reports', [ChatSettingsController::class, 'report'])->middleware([$people, 'subscription', 'throttle:reports'])->name('reports.store');
-
     // ── Community (Phase 14): advocates only ─────────────────────────────
     Route::middleware([$advocates, 'feature:community', 'subscription'])->prefix('community')->name('community.')->group(function () {
         Route::get('/', [CommunityController::class, 'overview'])->name('overview');
@@ -678,28 +670,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('advocates/{advocate}', [CommunityController::class, 'advocate'])->whereUuid('advocate')->name('advocates.show');
         Route::post('advocates/{advocate}/follow', [CommunityController::class, 'follow'])->whereUuid('advocate')->name('advocates.follow');
         Route::delete('advocates/{advocate}/follow', [CommunityController::class, 'follow'])->whereUuid('advocate')->name('advocates.unfollow');
-    });
-
-    // ── Super Admin moderation (Phase 14, web only) ───────────────────────
-    // No endpoint here opens a private conversation; reports carry their own snapshot.
-    Route::middleware(['admin:moderation', 'throttle:admin-api'])->prefix('admin/moderation')->name('admin.moderation.')->group(function () {
-        Route::get('/', [ModerationController::class, 'overview'])->name('overview');
-        Route::get('reports', [ModerationController::class, 'reports'])->name('reports.index');
-        Route::get('reports/{report}', [ModerationController::class, 'showReport'])->whereUuid('report')->name('reports.show');
-        Route::post('reports/{report}/action', [ModerationController::class, 'act'])->whereUuid('report')->name('reports.act');
-        Route::get('posts', [ModerationController::class, 'posts'])->name('posts.index');
-        Route::post('posts/{post}', [ModerationController::class, 'setPost'])->whereUuid('post')->name('posts.set');
-        Route::post('comments/{comment}', [ModerationController::class, 'setComment'])->whereUuid('comment')->name('comments.set');
-        Route::post('groups/{group}', [ModerationController::class, 'setGroup'])->whereUuid('group')->name('groups.set');
-        Route::get('users/{user}', [ModerationController::class, 'user'])->whereUuid('user')->name('users.show');
-        Route::post('users/{user}/action', [ModerationController::class, 'userAction'])->whereUuid('user')->middleware('admin:moderation.suspend')->name('users.act');
-        Route::post('restrictions/{restriction}/lift', [ModerationController::class, 'lift'])->whereUuid('restriction')->name('restrictions.lift');
-        Route::get('history', [ModerationController::class, 'history'])->name('history');
-        Route::get('guidelines', [ModerationController::class, 'guidelines'])->name('guidelines.show');
-        Route::put('guidelines', [ModerationController::class, 'updateGuidelines'])->name('guidelines.update');
-        Route::get('categories', [ModerationController::class, 'categories'])->name('categories.index');
-        Route::post('categories', [ModerationController::class, 'saveCategory'])->name('categories.store');
-        Route::patch('categories/{category}', [ModerationController::class, 'saveCategory'])->whereUuid('category')->name('categories.update');
     });
 
     // ── Phase 16: Super Admin console and admin invitations (routes/api/admin.php) ──

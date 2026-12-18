@@ -55,11 +55,6 @@ trait MessagingTestHelpers
         ]);
     }
 
-    protected function moderator(): User
-    {
-        return $this->makeUser(PlatformRole::SuperAdmin);
-    }
-
     protected function audioFile(string $name = 'voice.m4a'): UploadedFile
     {
         // A minimal MP4/M4A container header ("ftyp" box, brand M4A).

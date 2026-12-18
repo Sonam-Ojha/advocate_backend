@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\UserPreference;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\AdminTestHelpers;
 use Tests\Support\AuthTestHelpers;
 use Tests\Support\BillingTestHelpers;
@@ -165,55 +164,11 @@ class GrowthAnalyticsTest extends TestCase
         $this->assertSame(0, $clients['dau']);
     }
 
-    public function test_feature_usage_adoption_ranking_and_plan_breakdown(): void
-    {
-        $this->seedUsers();
-        $plan = $this->billingPlan(['code' => 'pro']);
-        foreach (['a1', 'a2', 'a3', 'c1'] as $k) {
-            $this->activity($this->u[$k], '2026-12-10');
-        }
-        $row = fn (string $date, string $feature, string $k, string $role, int $events, string $planCode = '') => DB::table('feature_usage_users')->insert([
-            'date' => $date, 'feature' => $feature, 'user_id' => $this->u[$k]->id, 'role' => $role, 'plan_code' => $planCode, 'events' => $events,
-        ]);
-        $row('2026-12-10', 'cases', 'a1', 'advocate', 5, 'pro');
-        $row('2026-12-10', 'cases', 'a2', 'advocate', 3, 'pro');
-        $row('2026-12-11', 'cases', 'a2', 'advocate', 2, 'pro');
-        $row('2026-12-10', 'chat', 'c1', 'client', 4);
-        $row('2026-12-10', 'ai_assistant', 'a3', 'advocate', 1, 'pro');
-        $daily = fn (string $date, string $feature, string $role, int $events, int $users, string $planCode = '') => DB::table('feature_usage_daily')->insert([
-            'date' => $date, 'feature' => $feature, 'role' => $role, 'plan_code' => $planCode, 'events' => $events, 'users' => $users,
-        ]);
-        $daily('2026-12-10', 'cases', 'advocate', 8, 2, 'pro');
-        $daily('2026-12-11', 'cases', 'advocate', 2, 1, 'pro');
-        $daily('2026-12-10', 'chat', 'client', 4, 1);
-        $daily('2026-12-10', 'ai_assistant', 'advocate', 1, 1, 'pro');
-
-        $data = $this->asAdmin($this->admin())->getJson('/api/v1/admin/analytics/features?from=2026-12-01&to=2026-12-12')->assertOk()->json('data');
-        $f = collect($data['features'])->keyBy('feature');
-        $this->assertCount(14, $f);
-        $this->assertSame(10, $f['cases']['events']);
-        $this->assertSame(3, $f['cases']['user_days']);
-        $this->assertSame(2, $f['cases']['users']);
-        $this->assertSame(4, $data['active_users']);
-        $this->assertEquals(50.0, $f['cases']['adoption_percent']);
-        $this->assertSame(0, $f['search']['users']);
-        $this->assertSame('cases', $data['most_used'][0]);
-        $this->assertContains('search', $data['least_used']);
-        $this->assertSame(13, collect($data['by_day'])->firstWhere('date', '2026-12-10')['events']); // 8 cases + 4 chat + 1 AI
-        $this->assertSame([['plan' => 'pro', 'users' => 3, 'events' => 11], ['plan' => 'other', 'users' => 1, 'events' => 4]], $data['by_plan']); // no plan: 1 user < 3, merged
-        $this->assertEquals(1.0, $data['engagement']['features_per_user']);
-
-        $advocates = $this->asAdmin($this->admin())->getJson('/api/v1/admin/analytics/features?from=2026-12-01&to=2026-12-12&role=advocate&plan=pro')->json('data');
-        $this->assertSame(0, collect($advocates['features'])->firstWhere('feature', 'chat')['events']);
-        $this->asAdmin($this->admin())->getJson('/api/v1/admin/analytics/features?feature=nonsense')->assertStatus(422);
-    }
-
     public function test_permissions_are_required(): void
     {
-        $other = $this->adminWith(['expenses.view']);
+        $other = $this->adminWith(['payments.view']);
         $this->asAdmin($other)->getJson('/api/v1/admin/analytics/growth')->assertForbidden()->assertJsonPath('code', 'permission_denied');
         $this->asAdmin($other)->getJson('/api/v1/admin/analytics/engagement')->assertForbidden();
-        $this->asAdmin($other)->getJson('/api/v1/admin/analytics/features')->assertForbidden();
 
         $advocate = $this->practiceOwner();
         $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/admin/analytics/growth')->assertForbidden();
@@ -227,7 +182,7 @@ class GrowthAnalyticsTest extends TestCase
         $csv = $this->asAdmin($exporter)->get('/api/v1/admin/analytics/export?report=growth&from=2026-12-01&to=2026-12-12')->assertOk()->streamedContent();
         $this->assertStringStartsWith('date,advocates,clients,total', $csv);
         $this->assertStringContainsString('2026-12-02,2,0,2', $csv);
-        foreach (['engagement', 'features', 'ai_cost', 'profitability'] as $report) {
+        foreach (['engagement'] as $report) {
             $this->asAdmin($exporter)->get("/api/v1/admin/analytics/export?report={$report}")->assertOk();
         }
     }

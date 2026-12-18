@@ -15,7 +15,6 @@ use App\Rules\ChatFile;
 use App\Services\Community\Community;
 use App\Services\Community\CommunityPayloads;
 use App\Services\Messaging\MessageFiles;
-use App\Services\Moderation\Moderation;
 use App\Support\Api\ApiResponse;
 use App\Support\Api\Paginated;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -27,7 +26,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * The advocate community (Phase 14, docs/MESSAGING_AND_COMMUNITY.md): feed with categories, kinds,
  * search, following, bookmarks and trending; posts with files; comments and replies; likes; follows;
- * accepted answers; guidelines. Advocates only.
+ * accepted answers. Advocates only.
  */
 class CommunityController extends Controller
 {
@@ -37,18 +36,13 @@ class CommunityController extends Controller
         private readonly MessageFiles $files,
     ) {}
 
-    public function overview(Request $request, Moderation $moderation): JsonResponse
+    public function overview(Request $request): JsonResponse
     {
         $locale = app()->getLocale();
-        $guidelines = $moderation->guidelines();
 
         return ApiResponse::success([
             'categories' => CommunityCategory::query()->where('is_active', true)->orderBy('position')->get()
                 ->map(fn ($c) => $this->payloads->category($c, $locale))->values(),
-            'guidelines' => [
-                'text' => $locale === 'hi' ? ($guidelines->guidelines_hi ?: $guidelines->guidelines_en) : ($guidelines->guidelines_en ?: $guidelines->guidelines_hi),
-                'version' => (int) $guidelines->guidelines_version,
-            ],
             'limits' => [
                 'max_title' => (int) config('legalworkspace.community.max_title'),
                 'max_body' => (int) config('legalworkspace.community.max_body'),
