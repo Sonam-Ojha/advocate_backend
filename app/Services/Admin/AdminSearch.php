@@ -2,7 +2,6 @@
 
 namespace App\Services\Admin;
 
-use App\Models\Announcement;
 use App\Models\FeedbackItem;
 use App\Models\PlatformAdmin;
 use App\Models\SupportTicket;
@@ -12,7 +11,7 @@ use App\Support\Like;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The console's header search (Phase 16): advocates, clients, support tickets, feedback, announcements and admins, each
+ * The console's header search (Phase 16): advocates, clients, support tickets, feedback and admins, each
  * only when the admin's role may view that module. Account-level data only — a name and a masked contact, never case,
  * message or document content. `%` / `_` are escaped by `Like`.
  */
@@ -51,12 +50,6 @@ class AdminSearch
         if ($can('feedback.view')) {
             foreach (FeedbackItem::query()->where(fn (Builder $q) => Like::any($q, ['title'], $term))->latest('id')->limit(self::PER_TYPE)->get() as $item) {
                 $results[] = ['type' => 'feedback', 'uuid' => $item->uuid, 'title' => (string) $item->title, 'subtitle' => null];
-            }
-        }
-        if ($can('announcements.view')) {
-            $hindi = app()->getLocale() === 'hi';
-            foreach (Announcement::query()->where(fn (Builder $q) => Like::any($q, ['title_en', 'title_hi'], $term))->latest('id')->limit(self::PER_TYPE)->get() as $item) {
-                $results[] = ['type' => 'announcement', 'uuid' => $item->uuid, 'title' => (string) ($hindi && $item->title_hi ? $item->title_hi : $item->title_en), 'subtitle' => null];
             }
         }
         if ($can('admins.view')) {

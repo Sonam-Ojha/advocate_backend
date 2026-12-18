@@ -17,9 +17,6 @@ enum ModerationActionType: string
     case GuidelinesUpdated = 'guidelines_updated';
     case CategoryCreated = 'category_created';
     case CategoryUpdated = 'category_updated';
-    // Phase 16: appeal decisions (the overturn itself is also recorded as lift_restriction / restore_content).
-    case AppealUpheld = 'appeal_upheld';
-    case AppealOverturned = 'appeal_overturned';
 
     /** @return array<int, string> */
     public static function values(): array

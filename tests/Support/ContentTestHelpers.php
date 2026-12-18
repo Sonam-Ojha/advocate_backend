@@ -9,7 +9,7 @@ use App\Models\NotificationDelivery;
 use App\Models\User;
 
 /**
- * Phase 16 group C fixtures (announcements, support tickets, feedback, CMS). Use with AuthTestHelpers, PracticeTestHelpers and
+ * Phase 16 group C fixtures (support tickets, feedback, CMS). Use with AuthTestHelpers, PracticeTestHelpers and
  * AdminTestHelpers.
  */
 trait ContentTestHelpers

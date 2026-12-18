@@ -346,11 +346,6 @@ return [
             'body' => 'The platform team raised your AI assistant limit for this month.',
         ],
     ],
-    'announcements' => [
-        // Phase 16 group C
-        'published' => ['title' => 'New announcement', 'body' => 'The platform team has posted an announcement. Open it to read.'],
-        'published_critical' => ['title' => 'Important announcement', 'body' => 'The platform team has posted an important announcement. Please read it.'],
-    ],
     'support' => [
         // Phase 16 group C
         'replied' => ['title' => 'Reply to your support ticket', 'body' => 'Support replied to ticket :number.'],
@@ -370,11 +365,6 @@ return [
         'status_in_development' => ['title' => 'Feedback in development', 'body' => '":title" is in development.'],
         'status_completed' => ['title' => 'Feedback completed', 'body' => '":title" is completed.'],
         'status_rejected' => ['title' => 'Feedback not planned', 'body' => '":title" is not planned for now.'],
-    ],
-    'appeals' => [
-        // Phase 16 group D
-        'upheld' => ['title' => 'Your appeal was reviewed', 'body' => 'A moderator reviewed your appeal and kept the original decision. You can see the reason in your appeals.'],
-        'overturned' => ['title' => 'Your appeal was accepted', 'body' => 'A moderator accepted your appeal and reversed the decision.'],
     ],
     'legal_library' => [
         // Phase 16 group D

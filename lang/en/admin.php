@@ -51,7 +51,7 @@ return [
             'verification_admin' => 'Reviews advocate verification requests.',
             'community_moderator' => 'Reports, community content and restrictions.',
             'finance_admin' => 'Plans, subscriptions, payments and complimentary access.',
-            'content_manager' => 'Announcements, help pages, policies and the legal library.',
+            'content_manager' => 'Help pages, policies and the legal library.',
             'technical_admin' => 'AI providers, feature control and court data settings.',
         ],
     ],

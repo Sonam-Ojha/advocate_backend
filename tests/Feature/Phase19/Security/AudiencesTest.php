@@ -13,7 +13,7 @@ use Tests\Support\PracticeTestHelpers;
 use Tests\TestCase;
 
 /**
- * Phase 19 (D11, R10): campaigns and announcements reach advocates only, clients only, or both — never Super Admin accounts or
+ * Phase 19 (D11, R10): campaigns reach advocates only, clients only, or both — never Super Admin accounts or
  * accounts with another role, and never suspended accounts.
  */
 class AudiencesTest extends TestCase
@@ -74,22 +74,6 @@ class AudiencesTest extends TestCase
         $this->asAdmin($this->sender)->postJson("/api/v1/admin/campaigns/{$uuid}/send", ['reason' => 'Audience check'])->assertOk();
 
         $this->assertEqualsCanonicalizing($expected, $this->reached('platform_campaign'));
-    }
-
-    /**
-     * @param  list<string>  $roles
-     * @param  list<string>  $expected
-     */
-    #[DataProvider('audiences')]
-    public function test_an_announcement_reaches_exactly_its_audience(string $audience, array $roles, array $expected): void
-    {
-        $uuid = $this->asAdmin($this->sender)->postJson('/api/v1/admin/announcements', [
-            'type' => 'feature', 'priority' => 'normal', 'title_en' => 'Notice', 'body_en' => 'Body',
-            'audience_roles' => $roles, 'notify' => true,
-        ])->assertCreated()->json('data.uuid');
-        $this->asAdmin($this->sender)->postJson("/api/v1/admin/announcements/{$uuid}/publish")->assertOk();
-
-        $this->assertEqualsCanonicalizing($expected, $this->reached('announcements.published'));
     }
 
     public function test_a_selected_campaign_never_reaches_an_admin_account(): void

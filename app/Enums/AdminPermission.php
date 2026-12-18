@@ -42,11 +42,6 @@ enum AdminPermission: string
     case AiView = 'ai.view';
     case AiEdit = 'ai.edit';
 
-    case AnnouncementsView = 'announcements.view';
-    case AnnouncementsCreate = 'announcements.create';
-    case AnnouncementsEdit = 'announcements.edit';
-    case AnnouncementsDelete = 'announcements.delete';
-
     case ModerationView = 'moderation.view';
     case ModerationEdit = 'moderation.edit';
     case ModerationSuspend = 'moderation.suspend';
@@ -111,9 +106,6 @@ enum AdminPermission: string
     case AppControlView = 'app_control.view';
     case AppControlEdit = 'app_control.edit';
 
-    case FeatureBoardView = 'feature_board.view';
-    case FeatureBoardEdit = 'feature_board.edit';
-
     case NotificationsView = 'notifications.view';
     case NotificationsCreate = 'notifications.create';
     case NotificationsSend = 'notifications.send';
@@ -168,14 +160,14 @@ enum AdminPermission: string
             'super_admin' => $all,
             'support_admin' => [
                 'dashboard.view', 'advocates.view', 'clients.view', 'clients.edit', 'support.view', 'support.edit',
-                'feedback.view', 'feedback.edit', 'announcements.view', 'cms.view', 'feature_board.view', 'notifications.view',
+                'feedback.view', 'feedback.edit', 'cms.view', 'notifications.view',
                 'security.view',
             ],
             'verification_admin' => ['dashboard.view', 'advocates.view', 'verification.view', 'verification.approve'],
             'community_moderator' => ['dashboard.view', ...$pick(['moderation']), 'advocates.view'],
             'finance_admin' => ['dashboard.view', ...$pick(['billing', 'complimentary', 'plans', 'subscriptions', 'coupons', 'payments', 'invoices', 'referrals', 'analytics', 'expenses', 'reports']), 'advocates.view'],
-            'content_manager' => ['dashboard.view', ...$pick(['announcements', 'cms', 'legal', 'notifications', 'feature_board'])],
-            'technical_admin' => ['dashboard.view', ...$pick(['ai', 'features', 'courts', 'app_control', 'integrations', 'system']), 'feature_board.view', 'audit.view', 'security.view'],
+            'content_manager' => ['dashboard.view', ...$pick(['cms', 'legal', 'notifications'])],
+            'technical_admin' => ['dashboard.view', ...$pick(['ai', 'features', 'courts', 'app_control', 'integrations', 'system']), 'audit.view', 'security.view'],
         ];
     }
 }

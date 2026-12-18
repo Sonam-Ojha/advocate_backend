@@ -191,18 +191,6 @@ class Moderation
         return $category;
     }
 
-    /**
-     * Records a moderator decision that has no effect of its own (Phase 16: appeal decisions), so the trail and the
-     * moderator activity report stay complete.
-     *
-     * @param  array<string, mixed>  $properties
-     */
-    public function note(User $moderator, ModerationActionType $action, ?User $target, ?string $subjectType, ?string $subjectUuid,
-        ?string $reason, array $properties = []): ModerationAction
-    {
-        return $this->record($moderator, $action, $target, $subjectType, $subjectUuid, $reason, null, $properties);
-    }
-
     private function removeSubject(User $moderator, ContentReport $report, string $reason): void
     {
         match ($report->subject_type) {

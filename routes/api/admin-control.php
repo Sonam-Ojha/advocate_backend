@@ -7,13 +7,10 @@
 | portal permission checks.
 */
 
-use App\Enums\Permission;
 use App\Http\Controllers\Api\V1\Admin\Control\AppSettingsController;
 use App\Http\Controllers\Api\V1\Admin\Control\CampaignAdminController;
-use App\Http\Controllers\Api\V1\Admin\Control\FeatureBoardAdminController;
 use App\Http\Controllers\Api\V1\Admin\Control\FeatureMatrixController;
 use App\Http\Controllers\Api\V1\Admin\Control\IntegrationAdminController;
-use App\Http\Controllers\Api\V1\Platform\FeatureBoardController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(function () {
@@ -22,17 +19,7 @@ Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(
     Route::put('app-settings/{group}', [AppSettingsController::class, 'update'])->where('group', '[a-z]+')
         ->middleware('admin:app_control.edit')->name('app-settings.update');
 
-    // Feature board (D7) and the plan x feature view (D8).
-    Route::prefix('feature-board')->name('feature-board.')->controller(FeatureBoardAdminController::class)->group(function () {
-        Route::get('/', 'index')->middleware('admin:feature_board.view')->name('index');
-        Route::post('/', 'store')->middleware('admin:feature_board.edit')->name('store');
-        Route::get('{item}', 'show')->whereUuid('item')->middleware('admin:feature_board.view')->name('show');
-        Route::patch('{item}', 'update')->whereUuid('item')->middleware('admin:feature_board.edit')->name('update');
-        Route::post('{item}/status', 'status')->whereUuid('item')->middleware('admin:feature_board.edit')->name('status');
-        Route::post('{item}/merge', 'merge')->whereUuid('item')->middleware('admin:feature_board.edit')->name('merge');
-    });
-    Route::post('feedback/{feedback}/promote', [FeatureBoardAdminController::class, 'promote'])->whereUuid('feedback')
-        ->middleware('admin:feature_board.edit')->name('feedback.promote');
+    // The plan x feature view (D8).
     Route::get('features-matrix', FeatureMatrixController::class)->middleware('admin:features.view')->name('features.matrix');
 
     // Notification campaigns and templates (D9). Sending or scheduling needs re-auth.
@@ -62,11 +49,3 @@ Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(
         Route::post('{category}/check', 'check')->where('category', '[a-z]+')->middleware('admin:integrations.edit')->name('check');
     });
 });
-
-// The feature board for advocates and clients (D7): web for advocates, the app for both.
-Route::middleware(['permission:'.Permission::AccessAdvocatePortal->value.'|'.Permission::AccessClientPortal->value])
-    ->prefix('feature-board')->name('feature-board.')->controller(FeatureBoardController::class)->group(function () {
-        Route::get('/', 'index')->name('index');
-        Route::post('{item}/vote', 'vote')->whereUuid('item')->middleware('throttle:30,1')->name('vote');
-        Route::delete('{item}/vote', 'unvote')->whereUuid('item')->middleware('throttle:30,1')->name('unvote');
-    });

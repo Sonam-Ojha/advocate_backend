@@ -667,13 +667,7 @@ return [
         'ai_health_days' => (int) env('AI_HEALTH_DAYS', 7),
     ],
     'content' => [
-        // group C: announcements, support tickets, feedback, CMS pages
-        'announcements' => [
-            // Users per notification job when an announcement is published with "notify" (one job per chunk).
-            'notify_chunk' => (int) env('ANNOUNCEMENTS_NOTIFY_CHUNK', 200),
-            'max_title' => 200,
-            'max_body' => (int) env('ANNOUNCEMENTS_MAX_BODY', 5000),
-        ],
+        // group C: support tickets, feedback, CMS pages
         'support' => [
             // Private disk for ticket attachments (config/filesystems.php `support`, or s3).
             'disk' => env('SUPPORT_DISK', 'support'),
@@ -705,8 +699,6 @@ return [
     ],
     'community_admin' => [
         // group D: moderation additions, legal library workflow, court master
-        // Appeals against moderation decisions: at most this many new appeals per person in 24 hours.
-        'appeals_per_day' => (int) env('MODERATION_APPEALS_PER_DAY', 5),
         // Longest range of the moderator activity report, in days.
         'activity_max_days' => (int) env('MODERATION_ACTIVITY_MAX_DAYS', 366),
         // A bulk import preview (legal library JSON, court CSV) can be committed for this many minutes.
