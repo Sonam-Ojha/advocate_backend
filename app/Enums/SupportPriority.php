@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-/** Triage priority of a support ticket or a feedback item (Phase 16, group C), set by admins. */
+/** Triage priority of a support ticket (Phase 16, group C), set by admins. */
 enum SupportPriority: string
 {
     case Low = 'low';

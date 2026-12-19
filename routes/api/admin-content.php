@@ -1,7 +1,7 @@
 <?php
 
 /*
-| Phase 16, module group C: support tickets, feedback / feature requests, CMS pages (admin and user side).
+| Phase 16, module group C: support tickets and CMS pages (admin and user side).
 | Required from routes/api/admin.php inside the `auth:sanctum` + `active` group. Admin routes: prefix `admin/…`, middleware
 | `admin:<permission>` + `throttle:admin-api` (+ `admin.reauth` for sensitive actions). User-side routes keep the usual
 | `permission:portal.*.access` checks (and `subscription` / `feature:` where the module needs them).
@@ -13,9 +13,7 @@
 use App\Enums\CmsPageKey;
 use App\Enums\Permission;
 use App\Http\Controllers\Api\V1\Admin\CmsPageAdminController;
-use App\Http\Controllers\Api\V1\Admin\FeedbackAdminController;
 use App\Http\Controllers\Api\V1\Admin\SupportTicketAdminController;
-use App\Http\Controllers\Api\V1\Content\FeedbackController;
 use App\Http\Controllers\Api\V1\Content\SupportTicketController;
 use Illuminate\Support\Facades\Route;
 
@@ -32,12 +30,6 @@ Route::middleware('permission:'.Permission::AccessAdvocatePortal->value.'|'.Perm
             Route::post('rating', [SupportTicketController::class, 'rate'])->middleware('throttle:10,1')->name('rating');
         });
         Route::get('attachments/{attachment}', [SupportTicketController::class, 'attachment'])->whereUuid('attachment')->name('attachments.show');
-    });
-
-    Route::prefix('feedback')->name('feedback.')->group(function () {
-        Route::get('/', [FeedbackController::class, 'index'])->name('index');
-        Route::post('/', [FeedbackController::class, 'store'])->middleware('throttle:10,1')->name('store');
-        Route::get('{feedback}', [FeedbackController::class, 'show'])->whereUuid('feedback')->name('show');
     });
 });
 
@@ -58,17 +50,6 @@ Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(
         });
         Route::get('attachments/{attachment}', [SupportTicketAdminController::class, 'attachment'])->whereUuid('attachment')
             ->middleware('admin:support.view')->name('attachments.show');
-    });
-
-    // Feedback and feature requests.
-    Route::prefix('feedback')->name('feedback.')->group(function () {
-        Route::get('/', [FeedbackAdminController::class, 'index'])->middleware('admin:feedback.view')->name('index');
-        Route::prefix('{feedback}')->whereUuid('feedback')->group(function () {
-            Route::get('/', [FeedbackAdminController::class, 'show'])->middleware('admin:feedback.view')->name('show');
-            Route::get('history', [FeedbackAdminController::class, 'history'])->middleware('admin:feedback.view')->name('history');
-            Route::patch('/', [FeedbackAdminController::class, 'update'])->middleware('admin:feedback.edit')->name('update');
-            Route::post('duplicate', [FeedbackAdminController::class, 'duplicate'])->middleware('admin:feedback.edit')->name('duplicate');
-        });
     });
 
     // CMS pages (D10). Publishing needs cms.approve; privacy and terms also a fresh re-authentication (checked in the controller).

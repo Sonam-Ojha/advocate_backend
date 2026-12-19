@@ -349,16 +349,7 @@ return [
         'status_resolved' => ['title' => 'Support ticket resolved', 'body' => 'Ticket :number has been resolved. You can rate the help you received.'],
         'status_closed' => ['title' => 'Support ticket closed', 'body' => 'Ticket :number has been closed.'],
     ],
-    'feedback' => [
-        // Phase 16 group C
-        'responded' => ['title' => 'Response to your feedback', 'body' => 'The team responded to ":title".'],
-        'status_new' => ['title' => 'Feedback updated', 'body' => '":title" is marked as new.'],
-        'status_under_review' => ['title' => 'Feedback under review', 'body' => '":title" is under review.'],
-        'status_planned' => ['title' => 'Feedback planned', 'body' => '":title" is planned.'],
-        'status_in_development' => ['title' => 'Feedback in development', 'body' => '":title" is in development.'],
-        'status_completed' => ['title' => 'Feedback completed', 'body' => '":title" is completed.'],
-        'status_rejected' => ['title' => 'Feedback not planned', 'body' => '":title" is not planned for now.'],
-    ],
+
     'legal_library' => [
         // Phase 16 group D
         'published' => ['title' => 'Library entry published', 'body' => '":title" was approved and published in the legal library.'],

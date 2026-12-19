@@ -196,7 +196,7 @@ class SupportTicketsTest extends TestCase
         $this->asAdmin($viewer)->get("/api/v1/admin/support/attachments/{$attachment}")->assertOk();
         $this->asAdmin($viewer)->postJson("/api/v1/admin/support/tickets/{$uuid}/replies", ['message' => 'Hi'])->assertForbidden()
             ->assertJsonPath('meta.permission', 'support.edit');
-        $this->asAdmin($this->adminWith(['feedback.view']))->getJson('/api/v1/admin/support/tickets')->assertForbidden();
+        $this->asAdmin($this->adminWith(['cms.view']))->getJson('/api/v1/admin/support/tickets')->assertForbidden();
         $this->as($advocate)->getJson('/api/v1/admin/support/tickets')->assertForbidden()->assertJsonPath('code', 'admin_web_only');
         $this->asAdmin($viewer)->getJson('/api/v1/admin/support/tickets/'.fake()->uuid())->assertNotFound();
         $this->asAdmin($this->owner())->postJson("/api/v1/admin/support/tickets/{$uuid}/status", ['status' => 'assigned'])->assertUnprocessable();

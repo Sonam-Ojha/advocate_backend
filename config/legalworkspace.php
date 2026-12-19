@@ -653,7 +653,7 @@ return [
         'ai_health_days' => (int) env('AI_HEALTH_DAYS', 7),
     ],
     'content' => [
-        // group C: support tickets, feedback, CMS pages
+        // group C: support tickets and CMS pages
         'support' => [
             // Private disk for ticket attachments (config/filesystems.php `support`, or s3).
             'disk' => env('SUPPORT_DISK', 'support'),
@@ -671,11 +671,6 @@ return [
                 'webp' => ['image/webp'],
                 'pdf' => ['application/pdf'],
             ],
-        ],
-        'feedback' => [
-            'max_title' => 200,
-            'max_description' => (int) env('FEEDBACK_MAX_DESCRIPTION', 5000),
-            'max_response' => 5000,
         ],
         'cms' => [
             'max_body' => (int) env('CMS_MAX_BODY', 100000),

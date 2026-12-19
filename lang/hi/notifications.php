@@ -349,16 +349,7 @@ return [
         'status_resolved' => ['title' => 'सहायता टिकट हल हो गया', 'body' => 'टिकट :number हल हो गया है। आप मिली सहायता को रेटिंग दे सकते हैं।'],
         'status_closed' => ['title' => 'सहायता टिकट बंद', 'body' => 'टिकट :number बंद कर दिया गया है।'],
     ],
-    'feedback' => [
-        // Phase 16 group C
-        'responded' => ['title' => 'आपके सुझाव पर उत्तर', 'body' => 'टीम ने ":title" पर उत्तर दिया है।'],
-        'status_new' => ['title' => 'सुझाव अपडेट किया गया', 'body' => '":title" को नया चिह्नित किया गया है।'],
-        'status_under_review' => ['title' => 'सुझाव समीक्षा में', 'body' => '":title" की समीक्षा की जा रही है।'],
-        'status_planned' => ['title' => 'सुझाव योजना में', 'body' => '":title" योजना में शामिल है।'],
-        'status_in_development' => ['title' => 'सुझाव विकास में', 'body' => '":title" पर विकास कार्य जारी है।'],
-        'status_completed' => ['title' => 'सुझाव पूर्ण', 'body' => '":title" पूरा हो गया है।'],
-        'status_rejected' => ['title' => 'सुझाव योजना में नहीं', 'body' => '":title" अभी योजना में नहीं है।'],
-    ],
+
     'legal_library' => [
         // Phase 16 group D
         'published' => ['title' => 'लाइब्रेरी प्रविष्टि प्रकाशित', 'body' => '":title" स्वीकृत होकर कानूनी लाइब्रेरी में प्रकाशित हो गई।'],

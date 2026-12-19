@@ -6,15 +6,18 @@ use App\Enums\PlatformRole;
 use App\Enums\UserStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\Support\AdminTestHelpers;
 use Tests\Support\AuthTestHelpers;
+use Tests\Support\BillingTestHelpers;
 use Tests\Support\PracticeTestHelpers;
 use Tests\TestCase;
 
 /** Phase 16: the Super Admin dashboard counts real rows, follows the date range and shows only permitted sections. */
 class AdminDashboardTest extends TestCase
 {
-    use AdminTestHelpers, AuthTestHelpers, PracticeTestHelpers, RefreshDatabase;
+    use AdminTestHelpers, AuthTestHelpers, BillingTestHelpers, PracticeTestHelpers, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -45,10 +48,32 @@ class AdminDashboardTest extends TestCase
 
         $series = collect($response->json('data.sections.people.registrations.advocate'));
         $this->assertCount(12, $series);
-        $this->assertSame(2, $series->firstWhere('date', '2026-12-12')['count']);
-        foreach (['locations', 'verification', 'support', 'feedback', 'billing', 'ai'] as $section) {
+        $this->assertSame(2, $series->firstWhere('date', '2026-12-12')['value']);
+        $this->assertCount(12, $response->json('data.sections.people.sign_ins'));
+        $this->assertCount(12, $response->json('data.sections.usage.cases.series'));
+        $this->assertCount(12, $response->json('data.sections.billing.revenue'));
+        $this->assertCount(12, $response->json('data.sections.ai.series.cost_usd'));
+        foreach (['locations', 'usage', 'verification', 'support', 'billing', 'ai'] as $section) {
             $this->assertNotNull($response->json("data.sections.$section"), $section);
         }
+    }
+
+    public function test_the_charts_count_per_platform_day(): void
+    {
+        Carbon::setTestNow('2026-12-12 06:00:00');
+        $advocate = $this->practiceOwner();
+        $this->caseOf($advocate);
+        // 20:00 UTC on 11 Dec is 01:30 on 12 Dec in Asia/Kolkata; the same person twice that day counts once.
+        foreach (['2026-12-11 20:00:00', '2026-12-12 04:00:00', '2026-12-10 08:00:00'] as $at) {
+            DB::table('auth_events')->insert(['uuid' => (string) Str::uuid(), 'type' => 'login_succeeded', 'user_id' => $advocate->id, 'occurred_at' => $at, 'created_at' => $at]);
+        }
+        $this->subscribe($advocate, $this->billingPlan(['name' => 'Gold']));
+
+        $data = $this->asAdmin($this->ownerAdmin())->getJson('/api/v1/admin/dashboard?from=2026-12-10&to=2026-12-12')->assertOk()->json('data.sections');
+        $this->assertSame([1, 0, 1], array_column($data['people']['sign_ins'], 'value'));
+        $this->assertSame(1, $data['usage']['cases']['in_range']);
+        $this->assertSame(1, collect($data['usage']['cases']['series'])->firstWhere('date', '2026-12-12')['value']);
+        $this->assertSame([['name' => 'Gold', 'count' => 1]], $data['billing']['plans']);
     }
 
     public function test_sections_follow_the_admin_role_and_the_page_needs_dashboard_view(): void

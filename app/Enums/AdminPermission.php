@@ -45,9 +45,6 @@ enum AdminPermission: string
     case SupportView = 'support.view';
     case SupportEdit = 'support.edit';
 
-    case FeedbackView = 'feedback.view';
-    case FeedbackEdit = 'feedback.edit';
-
     case LegalView = 'legal.view';
     case LegalCreate = 'legal.create';
     case LegalEdit = 'legal.edit';
@@ -143,7 +140,7 @@ enum AdminPermission: string
             'super_admin' => $all,
             'support_admin' => [
                 'dashboard.view', 'advocates.view', 'clients.view', 'clients.edit', 'support.view', 'support.edit',
-                'feedback.view', 'feedback.edit', 'cms.view', 'notifications.view',
+                'cms.view', 'notifications.view',
                 'security.view',
             ],
             'verification_admin' => ['dashboard.view', 'advocates.view', 'verification.view', 'verification.approve'],

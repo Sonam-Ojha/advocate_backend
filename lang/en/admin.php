@@ -47,7 +47,7 @@ return [
         ],
         'preset_descriptions' => [
             'super_admin' => 'Every console permission. Cannot change the Owner Admin.',
-            'support_admin' => 'Support tickets, feedback and help for advocates and clients.',
+            'support_admin' => 'Support tickets and help for advocates and clients.',
             'verification_admin' => 'Reviews advocate verification requests.',
             'community_moderator' => 'Community oversight; give it the permissions it needs.',
             'finance_admin' => 'Plans, subscriptions, payments and complimentary access.',

@@ -36,7 +36,7 @@ class AdminNotices
     }
 
     /**
-     * Shared entry for the Phase 16 modules (verification, support, feedback, account status, complimentary access).
+     * Shared entry for the Phase 16 modules (verification, support, account status, complimentary access).
      *
      * @param  array<string, string>  $params
      * @param  array<string, string>  $link

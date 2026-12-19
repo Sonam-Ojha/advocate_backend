@@ -2,7 +2,6 @@
 
 namespace App\Services\Admin;
 
-use App\Models\FeedbackItem;
 use App\Models\PlatformAdmin;
 use App\Models\SupportTicket;
 use App\Models\User;
@@ -11,7 +10,7 @@ use App\Support\Like;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The console's header search (Phase 16): advocates, clients, support tickets, feedback and admins, each
+ * The console's header search (Phase 16): advocates, clients, support tickets and admins, each
  * only when the admin's role may view that module. Account-level data only — a name and a masked contact, never case,
  * message or document content. `%` / `_` are escaped by `Like`.
  */
@@ -45,11 +44,6 @@ class AdminSearch
                 ->latest('id')->limit(self::PER_TYPE)->get();
             foreach ($tickets as $ticket) {
                 $results[] = ['type' => 'ticket', 'uuid' => $ticket->uuid, 'title' => (string) $ticket->subject, 'subtitle' => (string) $ticket->number];
-            }
-        }
-        if ($can('feedback.view')) {
-            foreach (FeedbackItem::query()->where(fn (Builder $q) => Like::any($q, ['title'], $term))->latest('id')->limit(self::PER_TYPE)->get() as $item) {
-                $results[] = ['type' => 'feedback', 'uuid' => $item->uuid, 'title' => (string) $item->title, 'subtitle' => null];
             }
         }
         if ($can('admins.view')) {
