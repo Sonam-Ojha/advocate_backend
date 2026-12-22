@@ -15,7 +15,6 @@ return [
         'community' => 'Community',
         'network' => 'Networking',
         'case_referrals' => 'Case referrals',
-        'finance' => 'Finance',
         'search' => 'Universal search',
     ],
     'errors' => [

@@ -34,7 +34,7 @@ use Illuminate\Support\Str;
 class FeatureGate
 {
     /** Features the server enforces (routes `feature:<key>` or a service check); only these can be switched by an admin. */
-    public const CONTROLLABLE = ['ai_assistant', 'billing', 'network', 'court_tracker', 'messaging', 'community'];
+    public const CONTROLLABLE = ['ai_assistant', 'network', 'court_tracker', 'messaging', 'community'];
 
     public const REASON_DISABLED = 'disabled';
 

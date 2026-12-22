@@ -45,7 +45,6 @@ class EntitlementsTest extends TestCase
             ->assertStatus(402)->assertJsonPath('code', 'feature_not_in_plan')->assertJsonPath('meta.feature', 'court_tracker');
         $this->withHeaders($headers)->postJson('/api/v1/chat/groups', ['name' => 'Bar discussions', 'visibility' => 'public'])
             ->assertStatus(402)->assertJsonPath('meta.feature', 'groups');
-        $this->withHeaders($headers)->getJson('/api/v1/finance/report')->assertStatus(402)->assertJsonPath('meta.feature', 'finance');
     }
 
     public function test_enforcement_off_ignores_plan_limits_and_features(): void

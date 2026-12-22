@@ -40,9 +40,9 @@ class BillingAdminTest extends TestCase
         // Nothing is seeded.
         $this->withHeaders($admin)->getJson('/api/v1/admin/billing/plans')->assertOk()
             ->assertJsonCount(0, 'data.plans')
-            // Phase 17 D3 added the last six features.
-            ->assertJsonPath('data.options.features', ['ai_assistant', 'legal_ai', 'chambers', 'networking', 'finance', 'community',
-                'court_tracker', 'groups', 'case_referrals', 'finance_reports', 'advanced_analytics', 'legal_knowledge'])
+            // Phase 17 D3 added the last five features.
+            ->assertJsonPath('data.options.features', ['ai_assistant', 'legal_ai', 'chambers', 'networking', 'community',
+                'court_tracker', 'groups', 'case_referrals', 'advanced_analytics', 'legal_knowledge'])
             ->assertJsonPath('data.options.billing_cycles.2', ['key' => 'half_yearly', 'months' => 6]);
 
         $this->withHeaders($admin)->postJson('/api/v1/admin/billing/plans', [

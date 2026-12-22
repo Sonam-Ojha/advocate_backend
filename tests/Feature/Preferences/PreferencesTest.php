@@ -70,8 +70,8 @@ class PreferencesTest extends TestCase
         }
         $this->assertSame(QuickActions::DEFAULT_SELECTION, $data['quick_actions']['selected']);
         $this->assertSame(QuickActions::CATALOGUE, array_column($data['quick_actions']['catalogue'], 'key'));
-        $this->assertSame(['key' => 'record_income', 'available' => true, 'module' => null, 'reason' => null],
-            collect($data['quick_actions']['catalogue'])->firstWhere('key', 'record_income'));
+        $this->assertSame(['key' => 'new_case', 'available' => true, 'module' => null, 'reason' => null],
+            collect($data['quick_actions']['catalogue'])->firstWhere('key', 'new_case'));
         $this->assertSame('advocate', $data['onboarding']['role']);
         $this->assertNull($data['onboarding']['dismissed_at']);
         $this->assertSame(0, UserPreference::query()->count(), 'reading never creates a row');
@@ -104,7 +104,7 @@ class PreferencesTest extends TestCase
         $this->withHeaders($headers)->patchJson('/api/v1/account/preferences', [
             'theme' => 'dark',
             'dashboard' => ['widgets' => [['key' => 'pending_tasks', 'visible' => true], ['key' => 'today_hearings', 'visible' => false]]],
-            'quick_actions' => ['selected' => ['record_income']],
+            'quick_actions' => ['selected' => ['new_case']],
         ])->assertOk()
             ->assertJsonPath('data.theme', 'dark')
             ->assertJsonPath('data.quick_actions.selected', QuickActions::DEFAULT_SELECTION);
@@ -181,26 +181,20 @@ class PreferencesTest extends TestCase
         $headers = $this->inPractice($junior, $chamber);
 
         $actions = $this->actions($headers);
-        // Junior advocates hold hearings.manage and documents.upload, not cases.manage or finances.
+        // Junior advocates hold hearings.manage and documents.upload, not cases.manage.
         $this->assertSame(['key' => 'new_case', 'available' => false, 'module' => 'cases', 'reason' => 'permission'], $actions['new_case']);
         $this->assertSame('permission', $actions['add_client']['reason']);
         $this->assertSame('permission', $actions['add_case_note']['reason']);
-        $this->assertSame(['key' => 'record_payment', 'available' => false, 'module' => 'billing', 'reason' => 'permission'], $actions['record_payment']);
         $this->assertTrue($actions['schedule_hearing']['available']);
         $this->assertTrue($actions['upload_document']['available']);
         $this->assertTrue($actions['add_task']['available']);
         $this->assertTrue($actions['create_reminder']['available']);
 
-        $this->withHeaders($headers);
-        $widgets = $this->widgets($headers);
-        $this->assertSame(['available' => false, 'module' => 'billing', 'reason' => 'permission'],
-            array_intersect_key($widgets['income_summary'], array_flip(['available', 'module', 'reason'])));
-        $this->assertTrue($widgets['active_cases']['available']);
+        $this->assertTrue($this->widgets($headers)['active_cases']['available']);
 
         // The same dashboard quick actions, in their own practice (owner there): everything is open.
         $own = $this->bearer($junior);
         $this->assertTrue($this->actions($own)['new_case']['available']);
-        $this->assertTrue($this->widgets($own)['income_summary']['available']);
     }
 
     public function test_an_advocate_without_a_practice_cannot_create_practice_records(): void
@@ -230,23 +224,19 @@ class PreferencesTest extends TestCase
         $this->assertTrue($this->widgets($headers)['active_cases']['available']);
         $this->assertSame('subscription', $this->widgets($headers)['ai_shortcuts']['reason']);
 
-        // A plan without the AI assistant and finance.
+        // A plan without the AI assistant.
         $basic = $this->practiceOwner();
         $this->subscribe($basic, $this->billingPlan(['features' => ['chambers']]));
         $headers = $this->bearer($basic);
         $actions = $this->actions($headers);
         $this->assertTrue($actions['new_case']['available']);
         $this->assertSame(['key' => 'ask_legal_ai', 'available' => false, 'module' => 'legal_ai', 'reason' => 'subscription'], $actions['ask_legal_ai']);
-        $this->assertSame('subscription', $actions['record_expense']['reason']);
         $this->assertSame('subscription', $this->widgets($headers)['ai_shortcuts']['reason']);
-        // Finance figures are a read: the widget stays available.
-        $this->assertTrue($this->widgets($headers)['income_summary']['available']);
     }
 
     public function test_feature_switches_mark_widgets_and_actions_off(): void
     {
         config([
-            'legalworkspace.features.billing' => false,
             'legalworkspace.features.messaging' => false,
             'legalworkspace.features.court_tracker' => false,
             'legalworkspace.features.chambers' => false,
@@ -254,24 +244,22 @@ class PreferencesTest extends TestCase
         $headers = $this->bearer($this->practiceOwner());
 
         $widgets = $this->widgets($headers);
-        foreach (['income_summary' => 'billing', 'unread_messages' => 'messaging', 'court_tracker' => 'court_tracker', 'chambers' => 'chambers'] as $key => $module) {
+        foreach (['unread_messages' => 'messaging', 'court_tracker' => 'court_tracker', 'chambers' => 'chambers'] as $key => $module) {
             $this->assertSame(['available' => false, 'module' => $module, 'reason' => 'feature_off'],
                 array_intersect_key($widgets[$key], array_flip(['available', 'module', 'reason'])), $key);
         }
         $actions = $this->actions($headers);
-        $this->assertSame('feature_off', $actions['record_income']['reason']);
         $this->assertSame('feature_off', $actions['new_message']['reason']);
 
         $client = $this->bearer($this->makeUser(PlatformRole::Client));
-        $this->assertSame('feature_off', $this->widgets($client)['my_fees']['reason']);
         $this->assertSame('feature_off', $this->widgets($client)['unread_messages']['reason']);
     }
 
     public function test_unavailable_widgets_stay_in_the_layout_locked(): void
     {
-        config(['legalworkspace.features.billing' => false]);
+        config(['legalworkspace.features.messaging' => false]);
 
-        $this->assertSame(['key' => 'pending_fees', 'visible' => true, 'available' => false, 'module' => 'billing', 'reason' => 'feature_off'],
-            $this->widgets($this->bearer($this->practiceOwner()))['pending_fees']);
+        $this->assertSame(['key' => 'unread_messages', 'visible' => true, 'available' => false, 'module' => 'messaging', 'reason' => 'feature_off'],
+            $this->widgets($this->bearer($this->practiceOwner()))['unread_messages']);
     }
 }

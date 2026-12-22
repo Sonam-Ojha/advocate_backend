@@ -136,12 +136,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('court-refresh', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('court-refresh'))->by('court-refresh:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('court-test', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('court-test'))->by('court-test:'.($request->user()?->id ?: $request->ip())));
 
-        // Advocate network and client fees (Phase 13), per user. The daily limits on connection
+        // Advocate network (Phase 13), per user. The daily limits on connection
         // requests and referrals are separate (config legalworkspace.network).
         RateLimiter::for('network-search', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('network-search'))->by('network-search:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('network-write', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('network-write'))->by('network-write:'.($request->user()?->id ?: $request->ip())));
-        RateLimiter::for('finance-export', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('finance-export'))->by('finance-export:'.($request->user()?->id ?: $request->ip())));
-        RateLimiter::for('finance-remind', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('finance-remind'))->by('finance-remind:'.($request->user()?->id ?: $request->ip())));
 
         // Phase 14: messaging, groups and community (per account).
         RateLimiter::for('chat-send', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('chat-send'))->by('chat-send:'.($request->user()?->id ?: $request->ip())));

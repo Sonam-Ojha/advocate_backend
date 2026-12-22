@@ -263,29 +263,6 @@ return [
         ],
     ],
 
-    // मुवक्किल फ़ीस (Phase 13)। :amount में मुद्रा पहले से शामिल है।
-    'fees' => [
-        'invoice_issued' => [
-            'title' => ':practice की ओर से नया इनवॉइस :number',
-            'body' => ':title — :amount देय है। देय तिथि: :due_date।',
-        ],
-        'payment_received' => [
-            'title' => 'भुगतान प्राप्त: :amount',
-            'body' => ':practice ने आपका :amount का भुगतान दर्ज किया। रसीद :receipt।',
-        ],
-        'reminder_due' => [
-            'title' => 'फ़ीस अनुस्मारक: इनवॉइस :number',
-            'body' => '":title" के लिए :practice को :amount देय है। देय तिथि: :due_date।',
-        ],
-        'reminder_overdue' => [
-            'title' => 'भुगतान बकाया: इनवॉइस :number',
-            'body' => '":title" के लिए :practice को :amount की देय तिथि :due_date थी।',
-        ],
-        'overdue_advocate' => [
-            'title' => 'इनवॉइस :number बकाया है',
-            'body' => ':client पर :amount बकाया है। इनवॉइस की देय तिथि :due_date थी।',
-        ],
-    ],
     'messages' => [
         // पुश सूचना में संदेश का पाठ या केस का शीर्षक कभी नहीं होता।
         'new_direct' => ['title' => ':name', 'body' => 'आपको नया संदेश भेजा।'],

@@ -127,7 +127,6 @@ return [
         'audit_per_page' => 25,
         'activity_per_page' => 30,
         'role_permissions' => [
-            // finances.view / finances.manage (Phase 13) are given to no role by default: owners and admins only.
             'senior_advocate' => [
                 'practice.view_all', 'cases.manage', 'work.assign', 'hearings.manage', 'documents.upload',
                 'documents.share', 'documents.restricted', 'members.invite', 'chamber.statistics', 'audit.view',
@@ -191,8 +190,6 @@ return [
         'chambers' => (bool) env('FEATURE_CHAMBERS', true),
         'client_portal' => (bool) env('FEATURE_CLIENT_PORTAL', true),
         'documents' => (bool) env('FEATURE_DOCUMENTS', true),
-        // Client fees, payments, income and expenses (Phase 13).
-        'billing' => (bool) env('FEATURE_BILLING', true),
         // Advocate network and case referrals (Phase 13).
         'network' => (bool) env('FEATURE_NETWORK', true),
         'ai_assistant' => (bool) env('FEATURE_AI_ASSISTANT', true),
@@ -503,27 +500,6 @@ return [
         'referral_max_files' => (int) env('NETWORK_REFERRAL_MAX_FILES', 10),
         'profile_max_items' => 12,
         'photo_max_mb' => (int) env('NETWORK_PHOTO_MAX_MB', 2),
-    ],
-
-    /*
-    | Client fees, income and expenses (Phase 13). A record of what clients
-    | owe and paid: no payment gateway is involved and no money moves through
-    | the platform. Amounts are integer minor units.
-    */
-    'finance' => [
-        'currency' => env('FINANCE_CURRENCY', 'INR'),
-        // Defaults of a practice's own settings (finance_settings).
-        'invoice_prefix' => env('FINANCE_INVOICE_PREFIX', 'INV'),
-        'receipt_prefix' => env('FINANCE_RECEIPT_PREFIX', 'RCT'),
-        'default_due_days' => (int) env('FINANCE_DEFAULT_DUE_DAYS', 15),
-        // Days before the due date on which the client is reminded (0 = on the due date).
-        'reminder_days' => array_map('intval', array_filter(explode(',', (string) env('FINANCE_REMINDER_DAYS', '3,0')), 'strlen')),
-        // Days between reminders after the due date (0 = none).
-        'overdue_reminder_every' => (int) env('FINANCE_OVERDUE_REMINDER_EVERY', 7),
-        // Bills and receipts per income or expense entry.
-        'entry_max_files' => (int) env('FINANCE_ENTRY_MAX_FILES', 5),
-        // Largest amount of one fee line, payment or entry, in minor units (default 10 crore rupees).
-        'max_amount_minor' => (int) env('FINANCE_MAX_AMOUNT_MINOR', 100000000000),
     ],
 
     /*

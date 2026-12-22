@@ -55,8 +55,6 @@ final class RateLimits
         'court_test_per_minute' => [10, [1, 100], false, 'court-test'],
         'network_search_per_minute' => [60, [1, 1000], false, 'network-search'],
         'network_write_per_minute' => [20, [1, 500], false, 'network-write'],
-        'finance_export_per_minute' => [10, [1, 200], false, 'finance-export'],
-        'finance_remind_per_minute' => [20, [1, 500], false, 'finance-remind'],
         'chat_send_per_minute' => [60, [1, 1000], false, 'chat-send'],
         'chat_typing_per_minute' => [30, [1, 1000], false, 'chat-typing'],
         'chat_write_per_minute' => [60, [1, 1000], false, 'chat-write'],

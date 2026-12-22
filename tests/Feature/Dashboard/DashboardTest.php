@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Dashboard;
 
-use App\Enums\DashboardModule;
 use App\Enums\PlatformRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,24 +92,6 @@ class DashboardTest extends TestCase
         $this->assertArrayNotHasKey('id', $response->json('data.practice'));
     }
 
-    public function test_advocate_widgets_for_modules_that_are_switched_off_carry_no_data(): void
-    {
-        $headers = $this->registerAdvocate();
-        // Client fees exist since Phase 13: real (zero) figures, never invented ones.
-        $widgets = $this->withHeaders($headers)->getJson('/api/v1/dashboard/advocate')->assertOk()->json('data.widgets');
-        $this->assertSame('ready', $widgets['fees']['status']);
-        $this->assertSame(0, $widgets['fees']['data']['outstanding_minor']);
-
-        config(['legalworkspace.features.billing' => false]);
-        $widgets = $this->withHeaders($headers)->getJson('/api/v1/dashboard/advocate')->assertOk()->json('data.widgets');
-        $expected = [
-            'fees' => DashboardModule::Billing,
-        ];
-        foreach ($expected as $widget => $module) {
-            $this->assertSame(['status' => 'unavailable', 'module' => $module->value, 'data' => null], $widgets[$widget], $widget);
-        }
-    }
-
     public function test_new_practice_shows_real_empty_case_hearing_and_client_widgets(): void
     {
         $headers = $this->registerAdvocate();
@@ -179,10 +160,6 @@ class DashboardTest extends TestCase
             ->json('data.widgets');
 
         $this->assertSame(['completed' => 1, 'total' => 2], array_intersect_key($widgets['account_setup']['data'], ['completed' => 1, 'total' => 1]));
-        // Fees are real since Phase 13: nothing billed yet.
-        $this->assertSame('ready', $widgets['payments']['status']);
-        $this->assertSame(0, $widgets['payments']['data']['balance_minor']);
-        $this->assertSame(0, $widgets['payments']['data']['billed_minor']);
         // Documents are real since Phase 06: nothing shared yet.
         $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['total' => 0, 'recent' => []]], $widgets['documents']);
         // Not linked to any advocate yet: real, empty case data.

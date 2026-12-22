@@ -25,9 +25,9 @@ class NotificationSettingsTest extends TestCase
         $advocate = $this->practiceOwner();
         $data = $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/account/notification-preferences')->assertOk()->json('data.categories');
 
-        // Phase 08 added chamber updates for advocates, Phase 13 network and fee updates, Phase 14 messages and community,
+        // Phase 08 added chamber updates for advocates, Phase 13 network updates, Phase 14 messages and community,
         // Phase 16 account updates (verification, support replies, access changes).
-        $this->assertSame(['hearing_reminders', 'chamber_updates', 'subscription', 'court_updates', 'network_updates', 'fee_updates', 'messages', 'community', 'account_updates'], array_column($data, 'key'));
+        $this->assertSame(['hearing_reminders', 'chamber_updates', 'subscription', 'court_updates', 'network_updates', 'messages', 'community', 'account_updates'], array_column($data, 'key'));
         $channels = collect($data[0]['channels'])->keyBy('channel');
         $this->assertSame(['enabled' => true, 'available' => true, 'locked' => true], collect($channels['in_app'])->except('channel')->all());
         $this->assertSame(['enabled' => true, 'available' => true, 'locked' => false], collect($channels['email'])->except('channel')->all());
@@ -38,13 +38,11 @@ class NotificationSettingsTest extends TestCase
         $this->withHeaders($this->bearer($client))->getJson('/api/v1/account/notification-preferences')->assertOk()
             ->assertJsonPath('data.categories.0.key', 'hearing_reminders')
             ->assertJsonPath('data.categories.1.key', 'hearing_updates')
-            // Phase 13: clients are told about invoices, receipts and fee reminders; the advocate network is not theirs.
-            ->assertJsonPath('data.categories.2.key', 'fee_updates')
-            // Phase 14: clients get chat message alerts; the community is for advocates.
-            ->assertJsonPath('data.categories.3.key', 'messages')
+            // Phase 14: clients get chat message alerts; the community and the advocate network are for advocates.
+            ->assertJsonPath('data.categories.2.key', 'messages')
             // Phase 16: support replies and account matters from the platform team.
-            ->assertJsonPath('data.categories.4.key', 'account_updates')
-            ->assertJsonCount(5, 'data.categories');
+            ->assertJsonPath('data.categories.3.key', 'account_updates')
+            ->assertJsonCount(4, 'data.categories');
     }
 
     public function test_preferences_are_saved_per_user_and_in_app_cannot_be_turned_off(): void

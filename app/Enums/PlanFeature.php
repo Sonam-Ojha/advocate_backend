@@ -18,8 +18,6 @@ enum PlanFeature: string
     case Chambers = 'chambers';
     /** Phase 13: connection requests and case referrals (the profile and search stay open). */
     case Networking = 'networking';
-    /** Phase 13: client fees, payments, income and expenses. */
-    case Finance = 'finance';
     // Phase 14: writing in the advocate community (chat with clients and colleagues is always included).
     case Community = 'community';
     /** Phase 17: court records, cause list and live board reports (writes). */
@@ -28,8 +26,6 @@ enum PlanFeature: string
     case Groups = 'groups';
     /** Phase 17: sending and accepting case referrals (on top of networking). */
     case CaseReferrals = 'case_referrals';
-    /** Phase 17: the finance report and the finance export. */
-    case FinanceReports = 'finance_reports';
     /** Phase 17: advanced practice analytics (no advocate route yet: reserved, enforced when a route exists). */
     case AdvancedAnalytics = 'advanced_analytics';
     /** Phase 17: browsing the legal knowledge base (AI library). */

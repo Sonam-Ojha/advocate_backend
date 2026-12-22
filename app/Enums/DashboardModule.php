@@ -14,7 +14,6 @@ enum DashboardModule: string
     case Clients = 'clients';
     case Documents = 'documents';
     case Tasks = 'tasks';
-    case Billing = 'billing';
     case CourtTracker = 'court_tracker';
     case LegalAi = 'legal_ai';
     case Messaging = 'messaging';

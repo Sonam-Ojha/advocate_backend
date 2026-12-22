@@ -18,7 +18,7 @@ class QuickActions
     /** Every action, in catalogue order. */
     public const CATALOGUE = [
         'new_case', 'add_client', 'schedule_hearing', 'upload_document', 'add_task', 'add_case_note',
-        'record_income', 'record_expense', 'record_payment', 'new_message', 'create_reminder',
+        'new_message', 'create_reminder',
         'ask_legal_ai', 'edit_profile',
     ];
 
@@ -47,8 +47,6 @@ class QuickActions
      */
     public function describe(string $key, Capabilities $can): array
     {
-        $finance = ['feature' => 'billing', 'practice' => true, 'chamber' => ChamberPermission::ManageFinances, 'write' => true, 'plan' => PlanFeature::Finance];
-
         $check = match ($key) {
             'new_case' => $can->check(DashboardModule::Cases, ['practice' => true, 'chamber' => ChamberPermission::ManageCases, 'write' => true]),
             'add_client' => $can->check(DashboardModule::Clients, ['practice' => true, 'chamber' => ChamberPermission::ManageCases, 'write' => true]),
@@ -57,7 +55,6 @@ class QuickActions
             'upload_document' => $can->check(DashboardModule::Documents, ['practice' => true, 'chamber' => ChamberPermission::UploadDocuments, 'write' => true]),
             // Any member may create a task in the practice; a reminder is a task with a due date (and its reminder).
             'add_task', 'create_reminder' => $can->check(DashboardModule::Tasks, ['practice' => true, 'write' => true]),
-            'record_income', 'record_expense', 'record_payment' => $can->check(DashboardModule::Billing, $finance),
             'new_message' => $can->check(DashboardModule::Messaging, ['feature' => 'messaging', 'write' => true]),
             'ask_legal_ai' => $can->check(DashboardModule::LegalAi, [
                 'feature' => 'ai_assistant', 'permission' => Permission::UseAiAssistant, 'write' => true, 'plan' => PlanFeature::AiAssistant,

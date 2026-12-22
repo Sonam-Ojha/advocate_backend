@@ -75,7 +75,6 @@ class EnsureSubscriptionAccess
 
     /** Route name prefix → premium feature every write under it needs (Phase 13; Phase 17: court tracker). */
     private const FEATURE_PREFIXES = [
-        'finance.' => PlanFeature::Finance,
         'courts.' => PlanFeature::CourtTracker,
         'cases.court.' => PlanFeature::CourtTracker,
     ];
@@ -85,8 +84,6 @@ class EnsureSubscriptionAccess
      * every read open).
      */
     private const READ_FEATURES = [
-        'finance.report' => [PlanFeature::Finance, PlanFeature::FinanceReports],
-        'finance.export' => [PlanFeature::Finance, PlanFeature::FinanceReports],
         'ai.library.index' => PlanFeature::LegalKnowledge,
         'ai.library.show' => PlanFeature::LegalKnowledge,
     ];

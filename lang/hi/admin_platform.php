@@ -12,7 +12,6 @@ return [
             'chambers' => 'चैंबर',
             'client_portal' => 'मुवक्किल पोर्टल',
             'documents' => 'दस्तावेज़',
-            'billing' => 'मुवक्किल शुल्क और वित्त',
             'network' => 'अधिवक्ता नेटवर्क और रेफ़रल',
             'ai_assistant' => 'कानूनी AI सहायक',
             'subscriptions' => 'सदस्यता',

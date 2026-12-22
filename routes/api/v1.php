@@ -50,11 +50,6 @@ use App\Http\Controllers\Api\V1\Documents\DocumentController;
 use App\Http\Controllers\Api\V1\Documents\DocumentFolderController;
 use App\Http\Controllers\Api\V1\Documents\DocumentMetaController;
 use App\Http\Controllers\Api\V1\Documents\DocumentVersionController;
-use App\Http\Controllers\Api\V1\Finance\EntryController;
-use App\Http\Controllers\Api\V1\Finance\FeeController;
-use App\Http\Controllers\Api\V1\Finance\MyFeeController;
-use App\Http\Controllers\Api\V1\Finance\PaymentController as ClientPaymentController;
-use App\Http\Controllers\Api\V1\Finance\ReportController as FinanceReportController;
 use App\Http\Controllers\Api\V1\Hearings\HearingController;
 use App\Http\Controllers\Api\V1\Hearings\ReminderSettingsController;
 use App\Http\Controllers\Api\V1\Network\ConnectionController;
@@ -376,53 +371,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
                 Route::get('files/{file}', [ReferralController::class, 'file'])->whereUuid('file')->name('files.show');
             });
         });
-
-        // ── Client fees, income and expenses (Phase 13, contract in docs/NETWORK_AND_FINANCE.md) ──
-        // Practice data: the practice comes from X-Practice (PracticeAccess); reading needs
-        // `finances.view`, changing `finances.manage` (FinanceAccess). Out of scope = 404.
-        Route::middleware('feature:billing')->prefix('finance')->name('finance.')->group(function () {
-            Route::get('dashboard', [FinanceReportController::class, 'dashboard'])->name('dashboard');
-            Route::get('report', [FinanceReportController::class, 'report'])->name('report');
-            Route::get('outstanding', [FinanceReportController::class, 'outstanding'])->name('outstanding');
-            Route::get('export', [FinanceReportController::class, 'export'])->middleware('throttle:finance-export')->name('export');
-            Route::get('audit', [FinanceReportController::class, 'audit'])->name('audit');
-            Route::get('settings', [FinanceReportController::class, 'settings'])->name('settings.show');
-            Route::put('settings', [FinanceReportController::class, 'updateSettings'])->name('settings.update');
-
-            Route::get('fees', [FeeController::class, 'index'])->name('fees.index');
-            Route::post('fees', [FeeController::class, 'store'])->name('fees.store');
-            Route::prefix('fees/{fee}')->whereUuid('fee')->name('fees.')->group(function () {
-                Route::get('/', [FeeController::class, 'show'])->name('show');
-                Route::patch('/', [FeeController::class, 'update'])->name('update');
-                Route::delete('/', [FeeController::class, 'destroy'])->name('destroy');
-                Route::post('issue', [FeeController::class, 'issue'])->name('issue');
-                Route::post('cancel', [FeeController::class, 'cancel'])->name('cancel');
-                Route::post('apply-advance', [FeeController::class, 'applyAdvance'])->name('apply-advance');
-                Route::post('remind', [FeeController::class, 'remind'])->middleware('throttle:finance-remind')->name('remind');
-                Route::get('pdf', [FeeController::class, 'pdf'])->name('pdf');
-            });
-
-            Route::get('payments', [ClientPaymentController::class, 'index'])->name('payments.index');
-            Route::post('payments', [ClientPaymentController::class, 'store'])->name('payments.store');
-            Route::get('payments/{payment}', [ClientPaymentController::class, 'show'])->whereUuid('payment')->name('payments.show');
-            Route::post('payments/{payment}/void', [ClientPaymentController::class, 'void'])->whereUuid('payment')->name('payments.void');
-            Route::get('payments/{payment}/receipt', [ClientPaymentController::class, 'receipt'])->whereUuid('payment')->name('payments.receipt');
-
-            Route::get('categories', [EntryController::class, 'categories'])->name('categories.index');
-            Route::post('categories', [EntryController::class, 'storeCategory'])->name('categories.store');
-            Route::delete('categories/{category}', [EntryController::class, 'destroyCategory'])->whereUuid('category')->name('categories.destroy');
-
-            Route::get('entries', [EntryController::class, 'index'])->name('entries.index');
-            Route::post('entries', [EntryController::class, 'store'])->name('entries.store');
-            Route::prefix('entries/{entry}')->whereUuid('entry')->name('entries.')->group(function () {
-                Route::get('/', [EntryController::class, 'show'])->name('show');
-                Route::patch('/', [EntryController::class, 'update'])->name('update');
-                Route::delete('/', [EntryController::class, 'destroy'])->name('destroy');
-                Route::post('files', [EntryController::class, 'storeFile'])->name('files.store');
-                Route::delete('files/{file}', [EntryController::class, 'destroyFile'])->whereUuid('file')->name('files.destroy');
-                Route::get('files/{file}', [EntryController::class, 'file'])->whereUuid('file')->name('files.show');
-            });
-        });
     });
 
     // ── AI assistant (Phase 09, docs/AI_INTEGRATION.md) ──────────────────
@@ -565,15 +513,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('my/documents/{document}/preview', [MyDocumentController::class, 'preview'])->whereUuid('document')->name('my.documents.preview');
         Route::post('invitations/{token}/accept', [InvitationController::class, 'accept'])
             ->middleware('throttle:invitations')->name('invitations.accept');
-
-        // Client fees (Phase 13): my invoices and receipts, read-only (ClientFeeAccess).
-        Route::middleware('feature:billing')->group(function () {
-            Route::get('my/fees', [MyFeeController::class, 'index'])->name('my.fees.index');
-            Route::get('my/fees/{fee}', [MyFeeController::class, 'show'])->whereUuid('fee')->name('my.fees.show');
-            Route::get('my/fees/{fee}/pdf', [MyFeeController::class, 'pdf'])->whereUuid('fee')->name('my.fees.pdf');
-            Route::get('my/payments', [MyFeeController::class, 'payments'])->name('my.payments.index');
-            Route::get('my/payments/{payment}/receipt', [MyFeeController::class, 'receipt'])->whereUuid('payment')->name('my.payments.receipt');
-        });
     });
 
     // ── Messaging and groups (Phase 14, docs/MESSAGING_AND_COMMUNITY.md) ─

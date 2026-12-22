@@ -45,9 +45,6 @@ final class FeatureRouteMap
         'api.v1.community.' => UsageFeature::Community,
         'api.v1.network.' => UsageFeature::Network,
         'api.v1.referrals.' => UsageFeature::CaseReferrals,
-        'api.v1.finance.' => UsageFeature::Finance,
-        'api.v1.my.fees.' => UsageFeature::Finance,
-        'api.v1.my.payments.' => UsageFeature::Finance,
         'api.v1.search' => UsageFeature::Search,
     ];
 

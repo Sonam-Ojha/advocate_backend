@@ -22,10 +22,6 @@ enum ChamberPermission: string
     case ViewStatistics = 'chamber.statistics';
     case ViewAudit = 'audit.view';
     case ReminderSettings = 'reminders.settings';
-    /** Phase 13: see the practice's fees, payments, income, expenses and reports. */
-    case ViewFinances = 'finances.view';
-    /** Phase 13: create and change fees, record payments, income and expenses. */
-    case ManageFinances = 'finances.manage';
 
     /** @return array<int, string> */
     public static function values(): array

@@ -30,7 +30,6 @@ use App\Services\Courts\CourtReporters;
 use App\Services\Courts\CourtSettings;
 use App\Services\Documents\DocumentAccess;
 use App\Services\Features\FeatureGate;
-use App\Services\Finance\FinanceReports;
 use App\Services\Hearings\HearingAccess;
 use App\Services\Practice\PracticeAccess;
 use App\Services\Practice\PracticeContext;
@@ -69,36 +68,8 @@ class AdvocateDashboard extends DashboardBuilder
         private readonly CauseList $causeList,
         private readonly CourtReporters $courtReporters,
         private readonly CourtPayloads $courtPayloads,
-        private readonly FinanceReports $financeReports,
         private readonly Preferences $preferences,
     ) {}
-
-    /**
-     * Client fees (Phase 13): what clients owe the selected practice today and
-     * what was received this month. A member without `finances.view` gets
-     * `can_view: false` and no figures.
-     *
-     * @return array<string, mixed>
-     */
-    private function fees(?PracticeContext $context): array
-    {
-        if ($context === null || ! app(FeatureGate::class)->enabled('billing', $context->user)) {
-            return $this->unavailable(DashboardModule::Billing);
-        }
-        if (! $context->can(ChamberPermission::ViewFinances)) {
-            return $this->ready(['can_view' => false]);
-        }
-        $today = $this->access->today($context);
-        $month = $this->financeReports->summary($context, substr($today, 0, 8).'01', $today);
-
-        return $this->ready([
-            'can_view' => true,
-            'currency' => $month['currency'],
-            ...$this->financeReports->outstanding($context),
-            'received_this_month_minor' => $month['fee_income_minor'],
-            'expense_this_month_minor' => $month['expense_minor'],
-        ]);
-    }
 
     public function build(User $user, Request $request): array
     {
@@ -122,7 +93,6 @@ class AdvocateDashboard extends DashboardBuilder
                 'clients' => $context ? $this->clients($context) : $this->unavailable(DashboardModule::Clients),
                 'documents' => $context ? $this->documents($context) : $this->unavailable(DashboardModule::Documents),
                 'chambers' => $this->chambers($user, $context),
-                'fees' => $this->fees($context),
                 'court_tracker' => $this->courtTracker($user, $context),
                 'legal_ai' => $this->legalAi($user),
                 'messages' => $this->messages($user),

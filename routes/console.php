@@ -45,9 +45,6 @@ Schedule::command('legalworkspace:subscription-transitions')->hourly()->withoutO
 // Phase 17 (D8): daily payment reconciliation with the configured gateway (the mock sandbox in development).
 Schedule::command('legalworkspace:reconcile-payments')->dailyAt('04:20')->timezone('Asia/Kolkata')->withoutOverlapping()->onOneServer();
 
-// Client fees (Phase 13): reminders to clients before and after the due date, overdue notices to advocates.
-Schedule::command('legalworkspace:send-fee-reminders')->dailyAt('09:00')->timezone('Asia/Kolkata')->withoutOverlapping()->onOneServer();
-
 // Phase 17 (D14): write the cached activity days and feature usage counters; prune them after the retention period.
 Schedule::command('legalworkspace:flush-usage-analytics')->everyFiveMinutes()->withoutOverlapping()->onOneServer();
 Schedule::command('legalworkspace:prune-usage-analytics')->dailyAt('03:10')->onOneServer();

@@ -13,7 +13,6 @@ return [
             'chambers' => 'Chambers',
             'client_portal' => 'Client portal',
             'documents' => 'Documents',
-            'billing' => 'Client fees and finance',
             'network' => 'Advocate network and referrals',
             'ai_assistant' => 'Legal AI assistant',
             'subscriptions' => 'Subscriptions',

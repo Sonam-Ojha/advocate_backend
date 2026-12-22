@@ -263,29 +263,6 @@ return [
         ],
     ],
 
-    // Client fees (Phase 13). :amount is already formatted with its currency.
-    'fees' => [
-        'invoice_issued' => [
-            'title' => 'New invoice :number from :practice',
-            'body' => ':title — :amount is due. Due date: :due_date.',
-        ],
-        'payment_received' => [
-            'title' => 'Payment received: :amount',
-            'body' => ':practice recorded your payment of :amount. Receipt :receipt.',
-        ],
-        'reminder_due' => [
-            'title' => 'Fee reminder: invoice :number',
-            'body' => ':amount is due to :practice for ":title". Due date: :due_date.',
-        ],
-        'reminder_overdue' => [
-            'title' => 'Payment overdue: invoice :number',
-            'body' => ':amount to :practice for ":title" was due on :due_date.',
-        ],
-        'overdue_advocate' => [
-            'title' => 'Invoice :number is overdue',
-            'body' => ':client owes :amount. The invoice was due on :due_date.',
-        ],
-    ],
     'messages' => [
         // Push previews never contain the message text or the case title.
         'new_direct' => ['title' => ':name', 'body' => 'Sent you a new message.'],

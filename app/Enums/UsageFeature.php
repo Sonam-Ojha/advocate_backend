@@ -20,7 +20,6 @@ enum UsageFeature: string
     case Community = 'community';
     case Network = 'network';
     case CaseReferrals = 'case_referrals';
-    case Finance = 'finance';
     case Search = 'search';
 
     /** @return list<string> */

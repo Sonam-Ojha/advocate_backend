@@ -2,7 +2,6 @@
 
 namespace App\Services\Preferences;
 
-use App\Enums\ChamberPermission;
 use App\Enums\DashboardModule;
 use App\Enums\Permission;
 use App\Enums\PlanFeature;
@@ -18,12 +17,12 @@ class DashboardWidgets
 {
     public const ADVOCATE = [
         'today_hearings', 'upcoming_hearings', 'active_cases', 'pending_tasks', 'recent_clients', 'court_tracker',
-        'income_summary', 'expense_summary', 'pending_fees', 'recent_documents', 'unread_messages', 'notifications',
+        'recent_documents', 'unread_messages', 'notifications',
         'quick_actions', 'ai_shortcuts', 'chambers', 'account_setup',
     ];
 
     public const CLIENT = [
-        'next_hearing', 'my_cases', 'case_status', 'my_advocate', 'shared_documents', 'my_fees', 'unread_messages',
+        'next_hearing', 'my_cases', 'case_status', 'my_advocate', 'shared_documents', 'unread_messages',
         'notifications', 'account_setup',
     ];
 
@@ -32,14 +31,13 @@ class DashboardWidgets
         'advocate' => [
             'today_hearings' => 'widgets.hearings', 'upcoming_hearings' => 'widgets.hearings', 'active_cases' => 'widgets.cases',
             'pending_tasks' => 'widgets.tasks', 'recent_clients' => 'widgets.clients', 'court_tracker' => 'widgets.court_tracker',
-            'income_summary' => 'widgets.fees', 'expense_summary' => 'widgets.fees', 'pending_fees' => 'widgets.fees',
             'recent_documents' => 'widgets.documents', 'unread_messages' => 'widgets.messages', 'notifications' => 'widgets.notifications',
             'quick_actions' => 'quick_actions', 'ai_shortcuts' => 'widgets.legal_ai', 'chambers' => 'widgets.chambers',
             'account_setup' => 'widgets.account_setup',
         ],
         'client' => [
             'next_hearing' => 'widgets.next_hearing', 'my_cases' => 'widgets.cases', 'case_status' => 'widgets.case_status',
-            'my_advocate' => 'widgets.advocate', 'shared_documents' => 'widgets.documents', 'my_fees' => 'widgets.payments',
+            'my_advocate' => 'widgets.advocate', 'shared_documents' => 'widgets.documents',
             'unread_messages' => 'widgets.messages', 'notifications' => 'widgets.notifications', 'account_setup' => 'widgets.account_setup',
         ],
     ];
@@ -59,12 +57,10 @@ class DashboardWidgets
     {
         if ($can->isClient()) {
             return match ($key) {
-                'my_fees' => $can->check(DashboardModule::Billing, ['feature' => 'billing']),
                 'unread_messages' => $can->check(DashboardModule::Messaging, ['feature' => 'messaging']),
                 default => $can->check(null),
             };
         }
-        $finance = ['feature' => 'billing', 'practice' => true, 'chamber' => ChamberPermission::ViewFinances];
 
         return match ($key) {
             'today_hearings', 'upcoming_hearings' => $can->check(DashboardModule::Hearings, ['practice' => true]),
@@ -73,7 +69,6 @@ class DashboardWidgets
             'recent_clients' => $can->check(DashboardModule::Clients, ['practice' => true]),
             'recent_documents' => $can->check(DashboardModule::Documents, ['practice' => true]),
             'court_tracker' => $can->check(DashboardModule::CourtTracker, ['feature' => 'court_tracker', 'practice' => true]),
-            'income_summary', 'expense_summary', 'pending_fees' => $can->check(DashboardModule::Billing, $finance),
             'unread_messages' => $can->check(DashboardModule::Messaging, ['feature' => 'messaging']),
             // The shortcuts start new AI conversations: a premium feature of the plan.
             'ai_shortcuts' => $can->check(DashboardModule::LegalAi, [

@@ -30,21 +30,15 @@ class Phase13TranslationsTest extends TestCase
         return $shape;
     }
 
-    public function test_network_and_finance_messages_have_the_same_keys_and_placeholders_in_both_languages(): void
+    public function test_network_messages_have_the_same_keys_and_placeholders_in_both_languages(): void
     {
-        foreach (['network', 'finance'] as $file) {
-            $english = $this->shape(require lang_path("en/{$file}.php"));
-            $this->assertNotEmpty($english);
-            $this->assertSame($english, $this->shape(require lang_path("hi/{$file}.php")), $file);
-        }
-        foreach (['network', 'fees'] as $group) {
-            $this->assertSame(
-                $this->shape((require lang_path('en/notifications.php'))[$group]),
-                $this->shape((require lang_path('hi/notifications.php'))[$group]),
-                $group,
-            );
-        }
-        $this->assertNotSame(__('finance.payment_recorded', [], 'en'), __('finance.payment_recorded', [], 'hi'));
+        $english = $this->shape(require lang_path('en/network.php'));
+        $this->assertNotEmpty($english);
+        $this->assertSame($english, $this->shape(require lang_path('hi/network.php')));
+        $this->assertSame(
+            $this->shape((require lang_path('en/notifications.php'))['network']),
+            $this->shape((require lang_path('hi/notifications.php'))['network']),
+        );
         $this->assertNotSame(__('network.referral_sent', [], 'en'), __('network.referral_sent', [], 'hi'));
         $this->assertNotSame(__('api.feature_disabled', [], 'en'), __('api.feature_disabled', [], 'hi'));
     }

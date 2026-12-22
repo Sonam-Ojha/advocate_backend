@@ -95,8 +95,7 @@ class ChamberMembersTest extends TestCase
 
         $data = $this->withHeaders($this->bearer($staff))->getJson($roles)->assertOk()->json('data');
         $this->assertSame(['owner', 'admin', 'senior_advocate', 'advocate', 'junior_advocate', 'staff'], array_column($data['roles'], 'role'));
-        // Phase 13 added finances.view and finances.manage.
-        $this->assertCount(14, $data['permissions']);
+        $this->assertCount(12, $data['permissions']);
         $this->assertSame(['documents.upload'], $data['roles'][5]['permissions']);
 
         $this->withHeaders($this->bearer($staff))->putJson("{$roles}/staff", ['permissions' => []])->assertForbidden();

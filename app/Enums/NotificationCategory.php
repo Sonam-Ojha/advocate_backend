@@ -20,8 +20,6 @@ enum NotificationCategory: string
     case CourtUpdates = 'court_updates';
     /** Connection requests and case referrals between advocates (advocates, Phase 13). */
     case NetworkUpdates = 'network_updates';
-    /** Invoices, receipts and fee reminders (clients), overdue fees (advocates) (Phase 13). */
-    case FeeUpdates = 'fee_updates';
     // Phase 14: new chat messages (push only; never the message text) and community / group activity.
     case Messages = 'messages';
     case Community = 'community';
@@ -31,7 +29,7 @@ enum NotificationCategory: string
     /** @return array<int, self> */
     public static function forRole(bool $advocate): array
     {
-        return $advocate ? [self::HearingReminders, self::ChamberUpdates, self::Subscription, self::CourtUpdates, self::NetworkUpdates, self::FeeUpdates, self::Messages, self::Community, self::AccountUpdates]
-            : [self::HearingReminders, self::HearingUpdates, self::FeeUpdates, self::Messages, self::AccountUpdates];
+        return $advocate ? [self::HearingReminders, self::ChamberUpdates, self::Subscription, self::CourtUpdates, self::NetworkUpdates, self::Messages, self::Community, self::AccountUpdates]
+            : [self::HearingReminders, self::HearingUpdates, self::Messages, self::AccountUpdates];
     }
 }

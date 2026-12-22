@@ -3,15 +3,12 @@
 namespace Tests\Support;
 
 use App\Models\AdvocateConnection;
-use App\Models\Client;
-use App\Models\LegalCase;
 use App\Models\User;
-use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
 /**
- * Phase 13 test helpers: network profiles, connections, referrals, client
- * fees and payments, always through the API (so the rules under test run).
+ * Phase 13 test helpers: network profiles, connections and referrals,
+ * always through the API (so the rules under test run).
  * Use together with AuthTestHelpers and PracticeTestHelpers.
  */
 trait NetworkFinanceTestHelpers
@@ -61,47 +58,5 @@ trait NetworkFinanceTestHelpers
             'consent_confirmed' => '1',
             ...$data,
         ], ['Accept' => 'application/json']);
-    }
-
-    /**
-     * Creates a fee through the API and returns its uuid.
-     *
-     * @param  array<string, mixed>  $data
-     */
-    protected function fee(User $advocate, Client $client, array $data = [], ?LegalCase $case = null): string
-    {
-        return (string) $this->withHeaders($this->bearer($advocate))->postJson('/api/v1/finance/fees', [
-            'client' => $client->uuid,
-            'case' => $case?->uuid,
-            'title' => 'Professional fee',
-            'fee_type' => 'fixed',
-            'items' => [['description' => 'Drafting and filing', 'rate_minor' => 1000000]],
-            'issue' => true,
-            ...$data,
-        ])->assertCreated()->json('data.uuid');
-    }
-
-    /** @param  array<string, mixed>  $data */
-    protected function pay(User $advocate, array $data): TestResponse
-    {
-        return $this->withHeaders($this->bearer($advocate))->postJson('/api/v1/finance/payments', [
-            'request_id' => (string) Str::uuid(),
-            'method' => 'upi',
-            'paid_on' => now('Asia/Kolkata')->toDateString(),
-            ...$data,
-        ]);
-    }
-
-    /** @param  array<string, mixed>  $data */
-    protected function entry(User $advocate, array $data = []): TestResponse
-    {
-        return $this->withHeaders($this->bearer($advocate))->postJson('/api/v1/finance/entries', [
-            'direction' => 'expense',
-            'category' => 'court_fees',
-            'entry_date' => now('Asia/Kolkata')->toDateString(),
-            'amount_minor' => 50000,
-            'description' => 'Court fee stamps',
-            ...$data,
-        ]);
     }
 }

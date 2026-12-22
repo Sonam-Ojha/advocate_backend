@@ -3,14 +3,11 @@
 namespace App\Services\Dashboard;
 
 use App\Enums\CaseStatus;
-use App\Enums\DashboardModule;
 use App\Enums\HearingStatus;
 use App\Models\Document;
 use App\Models\LegalCase;
 use App\Models\User;
 use App\Services\Documents\DocumentAccess;
-use App\Services\Features\FeatureGate;
-use App\Services\Finance\ClientFeeAccess;
 use App\Services\Hearings\HearingAccess;
 use App\Services\Practice\ClientPortalAccess;
 use Illuminate\Http\Request;
@@ -29,7 +26,6 @@ class ClientDashboard extends DashboardBuilder
         private readonly ClientPortalAccess $access,
         private readonly DocumentAccess $documents,
         private readonly HearingAccess $hearings,
-        private readonly ClientFeeAccess $fees,
     ) {}
 
     public function build(User $user, Request $request): array
@@ -105,9 +101,6 @@ class ClientDashboard extends DashboardBuilder
                 ]),
                 'documents' => $this->sharedDocuments($user),
                 'advocate' => $this->ready(['items' => $advocates->all()]),
-                'payments' => app(FeatureGate::class)->enabled('billing', $user)
-                    ? $this->ready($this->fees->summary($user))
-                    : $this->unavailable(DashboardModule::Billing),
                 'messages' => $this->messages($user),
                 'notifications' => $this->notifications($user, $request),
                 'account_setup' => $this->accountSetup($user, advocate: false),

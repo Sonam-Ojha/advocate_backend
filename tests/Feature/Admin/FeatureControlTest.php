@@ -71,7 +71,6 @@ class FeatureControlTest extends TestCase
     {
         $admin = $this->ownerAdmin();
         $advocate = $this->practiceOwner();
-        $client = $this->makeUser(PlatformRole::Client);
 
         $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/network/advocates')->assertOk();
         $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/auth/me')->assertOk()
@@ -91,10 +90,6 @@ class FeatureControlTest extends TestCase
         $this->withHeaders($this->bearer($advocate))->postJson('/api/v1/ai/conversations', ['content' => 'Hello'])
             ->assertForbidden()->assertJsonPath('code', 'ai_disabled');
         $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/ai/status')->assertJsonPath('data.reason', 'disabled');
-
-        // Billing off for clients too.
-        $this->patchFeature($admin, 'billing', ['enabled' => false])->assertOk();
-        $this->withHeaders($this->bearer($client))->getJson('/api/v1/my/fees')->assertNotFound()->assertJsonPath('code', 'feature_disabled');
 
         // Back to the .env default.
         $this->patchFeature($admin, 'network', ['enabled' => null])->assertOk()->assertJsonPath('data.source', 'default');

@@ -15,7 +15,6 @@ return [
         'community' => 'समुदाय',
         'network' => 'नेटवर्किंग',
         'case_referrals' => 'केस रेफ़रल',
-        'finance' => 'वित्त',
         'search' => 'सार्वभौमिक खोज',
     ],
     'errors' => [
