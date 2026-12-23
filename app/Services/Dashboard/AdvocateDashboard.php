@@ -29,6 +29,7 @@ use App\Services\Practice\PracticeContext;
 use App\Services\Preferences\Preferences;
 use App\Services\Tasks\TaskAccess;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
@@ -46,6 +47,12 @@ class AdvocateDashboard extends DashboardBuilder
 {
     /** Items listed in each dashboard widget. */
     public const LIST_LIMIT = 5;
+
+    /** Days in the "added" trends of cases, clients and documents (2026-12-23 web charts). */
+    public const TREND_DAYS = 30;
+
+    /** Days ahead in the hearings calendar chart. */
+    public const AHEAD_DAYS = 14;
 
     public function __construct(
         private readonly PracticeAccess $access,
@@ -116,6 +123,7 @@ class AdvocateDashboard extends DashboardBuilder
             'active' => (int) ($counts[CaseStatus::Active->value] ?? 0),
             'pending' => (int) ($counts[CaseStatus::Pending->value] ?? 0),
             'closed' => (int) ($counts[CaseStatus::Closed->value] ?? 0),
+            'trend' => $this->addedPerDay($this->access->cases($context)->whereNull('cases.archived_at'), 'cases.created_at', $context),
             'recent' => $recent->map(fn (LegalCase $case) => [
                 'uuid' => $case->uuid,
                 'title' => $case->title,
@@ -165,6 +173,7 @@ class AdvocateDashboard extends DashboardBuilder
             'today' => (int) ($counts->today_count ?? 0),
             'this_week' => (int) ($counts->week_count ?? 0),
             'overdue' => (int) ($counts->overdue_count ?? 0),
+            'ahead' => $this->hearingsAhead($base(), $today),
             'items' => $upcoming->map(fn (Hearing $hearing) => [
                 'uuid' => $hearing->legalCase->uuid,
                 'hearing_uuid' => $hearing->uuid,
@@ -203,7 +212,8 @@ class AdvocateDashboard extends DashboardBuilder
             'COUNT(*) AS open_count, '
             .'SUM(CASE WHEN tasks.due_date >= ? AND tasks.due_date < ? THEN 1 ELSE 0 END) AS today_count, '
             .'SUM(CASE WHEN tasks.due_date < ? THEN 1 ELSE 0 END) AS overdue_count, '
-            .'SUM(CASE WHEN tasks.priority IN (?, ?) THEN 1 ELSE 0 END) AS urgent_count',
+            .'SUM(CASE WHEN tasks.priority IN (?, ?) THEN 1 ELSE 0 END) AS urgent_count, '
+            .'SUM(CASE WHEN tasks.due_date IS NULL THEN 1 ELSE 0 END) AS undated_count',
             [$today, self::nextDay($today), $today, TaskPriority::Urgent->value, TaskPriority::High->value],
         )->first();
 
@@ -212,6 +222,7 @@ class AdvocateDashboard extends DashboardBuilder
             'due_today' => (int) ($counts->today_count ?? 0),
             'overdue' => (int) ($counts->overdue_count ?? 0),
             'urgent' => (int) ($counts->urgent_count ?? 0),
+            'no_due_date' => (int) ($counts->undated_count ?? 0),
             'items' => $items->map(fn (Task $task) => [
                 'uuid' => $task->uuid,
                 'title' => $task->title,
@@ -294,6 +305,7 @@ class AdvocateDashboard extends DashboardBuilder
         return $this->ready([
             'total' => (int) ($counts->total_count ?? 0),
             'with_portal' => (int) ($counts->portal_count ?? 0),
+            'trend' => $this->addedPerDay($active(), 'clients.created_at', $context),
             'recent' => $recent->map(fn (Client $client) => [
                 'uuid' => $client->uuid,
                 'name' => $client->name,
@@ -331,6 +343,7 @@ class AdvocateDashboard extends DashboardBuilder
             'total' => (int) ($counts->total_count ?? 0),
             'this_week' => (int) ($counts->week_count ?? 0),
             'shared' => (int) ($counts->shared_count ?? 0),
+            'trend' => $this->addedPerDay($active(), 'documents.created_at', $context),
             'recent' => $recent->map(fn (Document $document) => [
                 'uuid' => $document->uuid,
                 'title' => $document->title,
@@ -340,6 +353,66 @@ class AdvocateDashboard extends DashboardBuilder
                 'created_at' => $document->created_at?->toIso8601String(),
             ])->all(),
         ]);
+    }
+
+    /**
+     * Records added on each of the last TREND_DAYS days of the practice's calendar (oldest first, zero days
+     * included), for the dashboard charts. One query: only the timestamps of that window are read.
+     *
+     * @param  Builder<Model>  $query
+     * @return list<array{date: string, value: int}>
+     */
+    private function addedPerDay(Builder $query, string $column, PracticeContext $context): array
+    {
+        $timezone = $this->timezone($context);
+        $start = now($timezone)->startOfDay()->subDays(self::TREND_DAYS - 1);
+        $days = [];
+        for ($day = $start->copy(); count($days) < self::TREND_DAYS; $day->addDay()) {
+            $days[$day->toDateString()] = 0;
+        }
+
+        $query->toBase()->where($column, '>=', $start->copy()->utc())->pluck($column)
+            ->each(function ($value) use (&$days, $timezone) {
+                $date = Carbon::parse($value, 'UTC')->setTimezone($timezone)->toDateString();
+                if (isset($days[$date])) {
+                    $days[$date]++;
+                }
+            });
+
+        return collect($days)->map(fn (int $count, string $date) => ['date' => $date, 'value' => $count])->values()->all();
+    }
+
+    /**
+     * Scheduled hearings on each of the next AHEAD_DAYS days, today first (zero days included).
+     *
+     * @param  Builder<Hearing>  $scheduled
+     * @return list<array{date: string, value: int}>
+     */
+    private function hearingsAhead(Builder $scheduled, string $today): array
+    {
+        $days = [];
+        for ($day = Carbon::parse($today); count($days) < self::AHEAD_DAYS; $day->addDay()) {
+            $days[$day->toDateString()] = 0;
+        }
+        $end = Carbon::parse($today)->addDays(self::AHEAD_DAYS)->toDateString();
+
+        $scheduled->toBase()
+            ->where('hearings.hearing_date', '>=', $today)
+            ->where('hearings.hearing_date', '<', $end)
+            ->pluck('hearings.hearing_date')
+            ->each(function ($value) use (&$days) {
+                $date = substr((string) $value, 0, 10);
+                if (isset($days[$date])) {
+                    $days[$date]++;
+                }
+            });
+
+        return collect($days)->map(fn (int $count, string $date) => ['date' => $date, 'value' => $count])->values()->all();
+    }
+
+    private function timezone(PracticeContext $context): string
+    {
+        return $context->organization->timezone ?: (string) config('legalworkspace.practice.default_timezone');
     }
 
     /** The calendar day after a Y-m-d date (exclusive upper bound of a day range). */

@@ -246,13 +246,16 @@ return [
             'min_similarity' => (float) env('AI_LIBRARY_MIN_SIMILARITY', 0.7),
             'max_chunks_per_source' => 600,
             'translate_queries' => (bool) env('AI_LIBRARY_TRANSLATE_QUERIES', true),
-            // What a provision says comes only from text held in the library: a question that only asks
-            // for a provision the library has no text of is answered by the server, not by a model.
-            'strict_statutes' => (bool) env('AI_LIBRARY_STRICT_STATUTES', true),
+            // Off (default, owner decision 2026-12-23): the assistant answers any legal question from the model's
+            // knowledge, including what a section provides; references the library cannot check are marked
+            // "not verified". On: what a provision says comes only from text held in the library, and a question
+            // that only asks for a provision the library has no text of is answered by the server, not by a model.
+            'strict_statutes' => (bool) env('AI_LIBRARY_STRICT_STATUTES', false),
             // No reference from a model's memory (ReferenceGuard): a line of an answer that cites a section or a
             // judgment which is neither verified, nor in the material given, nor in the question is removed.
-            // `all` (sections and judgments), `judgments` (sections stay, marked "not verified") or `off`.
-            'strict_references' => env('AI_LIBRARY_STRICT_REFERENCES', 'all'),
+            // `all` (sections and judgments), `judgments` (sections stay, marked "not verified") or `off` (default:
+            // nothing is removed; unverified references are still marked "not verified").
+            'strict_references' => env('AI_LIBRARY_STRICT_REFERENCES', 'off'),
             'open_data' => [
                 'endpoint' => env('LEGAL_OPEN_DATA_ENDPOINT') ?: 'https://{bucket}.s3.ap-south-1.amazonaws.com',
                 'supreme_court_bucket' => 'indian-supreme-court-judgments',

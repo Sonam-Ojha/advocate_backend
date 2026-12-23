@@ -177,7 +177,8 @@ class AiChat
     {
         $content = $content !== null && trim($content) !== '' ? trim($content) : null;
         $question = $action !== null ? AiPrompts::action($action, $params, $content) : (string) $content;
-        $grounding = $this->grounding->build($conversation, $context, $question, $action, $params, $content);
+        $language = $this->turnLanguage($user, $conversation, $content);
+        $grounding = $this->grounding->build($conversation, $context, $question, $action, $params, $content, $language);
 
         $userMessage = DB::transaction(function () use ($conversation, $content, $action, $params) {
             $message = $conversation->messages()->create([
@@ -197,7 +198,7 @@ class AiChat
         $history = $this->history($conversation);
         $last = array_key_last($history);
         if ($last !== null && $history[$last]['role'] === 'user') {
-            $history[$last]['content'] = AiPrompts::withContext($history[$last]['content'], $grounding->context, $conversation->language);
+            $history[$last]['content'] = AiPrompts::withContext($history[$last]['content'], $grounding->context, $language);
         }
 
         return new AiTurn(
@@ -206,7 +207,7 @@ class AiChat
             chain: $chain,
             primary: $primary,
             request: new AiChatRequest(
-                system: AiPrompts::system($conversation->language, $kind),
+                system: AiPrompts::system($language, $kind),
                 messages: $history,
                 maxOutputTokens: $this->providers->maxOutputTokens(),
             ),
@@ -305,7 +306,7 @@ class AiChat
             ? $this->verifier->verify($text, $turn->grounding->documents)
             : ['citations' => [], 'verification' => ['verified' => 0, 'not_verified' => 0]];
         if ($text !== null && $guard !== null) {
-            $guarded = $this->references->filter($text, $known, $checked['citations'], $conversation->language ?? 'en');
+            $guarded = $this->references->filter($text, $known, $checked['citations'], AiPrompts::resolve($this->turnLanguage($turn->user, $conversation, $turn->userMessage->content), $turn->userMessage->content));
             if ($guarded['removed'] > 0) {
                 $text = $guarded['text'];
                 $checked = $this->verifier->verify($text, $turn->grounding->documents);
@@ -470,6 +471,12 @@ class AiChat
             ...$cost,
             'created_at' => now(),
         ]);
+    }
+
+    /** The answer language of a turn: the chat's, or in `auto` the question's (the user's for a prepared task). */
+    private function turnLanguage(User $user, AiConversation $conversation, ?string $typed): string
+    {
+        return AiPrompts::forTurn($conversation->language, $typed, $user->preferred_locale ?: app()->getLocale());
     }
 
     public static function titleFrom(string $content): string

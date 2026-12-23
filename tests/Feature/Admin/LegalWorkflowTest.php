@@ -57,6 +57,8 @@ class LegalWorkflowTest extends TestCase
     public function test_a_draft_or_archived_entry_never_verifies_a_citation_or_answers_a_provision(): void
     {
         config(['legalworkspace.ai.library.strict_references' => 'off']);
+        // A provision is answered from the library only with the strict rule on (off by default).
+        config(['legalworkspace.ai.library.strict_statutes' => true]);
         $editor = $this->editor();
         $advocate = $this->practiceOwner();
 

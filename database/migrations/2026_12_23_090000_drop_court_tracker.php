@@ -94,7 +94,7 @@ return new class extends Migration
         if (Schema::hasTable($permissions)) {
             $ids = DB::table($permissions)->where('name', self::PLATFORM_PERMISSION)->pluck('id');
             if ($ids->isNotEmpty()) {
-                $pivot = (string) config('permission.column_names.permission_pivot_key', 'permission_id');
+                $pivot = (string) (config('permission.column_names.permission_pivot_key') ?: 'permission_id');
                 foreach ([$tables['role_has_permissions'] ?? 'role_has_permissions', $tables['model_has_permissions'] ?? 'model_has_permissions'] as $table) {
                     if (Schema::hasTable($table)) {
                         DB::table($table)->whereIn($pivot, $ids)->delete();

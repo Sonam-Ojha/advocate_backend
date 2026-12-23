@@ -5,6 +5,7 @@ namespace App\Services\Ai\Drivers;
 use App\Services\Ai\AiChatRequest;
 use App\Services\Ai\AiChatResult;
 use App\Services\Ai\AiConnectionResult;
+use App\Services\Ai\AiPrompts;
 use App\Services\Ai\AiProviderException;
 use App\Services\Ai\AiProviderSettings;
 use App\Services\Ai\AiStreamingDriver;
@@ -25,7 +26,9 @@ class MockDriver implements AiStreamingDriver
 
         $last = $request->messages[array_key_last($request->messages)] ?? ['content' => ''];
         $question = Str::limit((string) $last['content'], 160);
-        $hindi = str_contains($request->system, 'Hindi');
+        // Hindi when the conversation is in Hindi, or in `auto` for a question written in Devanagari.
+        $hindi = str_contains($request->system, 'Always answer in Hindi')
+            || (str_contains($request->system, AiPrompts::AUTO_INSTRUCTION) && preg_match('/\p{Devanagari}/u', (string) $last['content']) === 1);
         $text = $hindi
             ? "यह परीक्षण AI प्रदाता का नमूना उत्तर है (कोई वास्तविक AI नहीं)। आपका प्रश्न: \"{$question}\""
             : "This is a sample answer from the test AI provider (no real AI). Your question: \"{$question}\"";

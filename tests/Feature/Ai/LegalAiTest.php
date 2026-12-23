@@ -243,12 +243,14 @@ class LegalAiTest extends TestCase
 
     public function test_explain_law_uses_the_library_text_or_says_it_was_not_found(): void
     {
+        // A section the library has no text of is answered by the server only with the strict rule on.
+        config(['legalworkspace.ai.library.strict_statutes' => true]);
         $ai = $this->recordingAi();
         $this->importLibrary($this->bnsAct());
         $advocate = $this->practiceOwner(['preferred_locale' => 'hi']);
         $headers = $this->bearer($advocate);
 
-        $this->withHeaders($headers)->postJson('/api/v1/ai/conversations', ['action' => 'explain_law', 'params' => ['act' => 'BNS', 'section' => '103']])
+        $this->withHeaders($headers)->postJson('/api/v1/ai/conversations', ['action' => 'explain_law', 'params' => ['act' => 'BNS', 'section' => '103'], 'language' => 'hi'])
             ->assertCreated()
             ->assertJsonPath('data.conversation.kind', 'general')
             ->assertJsonPath('data.conversation.title', 'BNS की धारा 103 की व्याख्या')

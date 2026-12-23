@@ -54,6 +54,37 @@ class AdvocateDashboardDataTest extends TestCase
         $this->assertEqualsCanonicalizing(['Ravi Kumar', 'Meena Joshi'], array_column($widgets['clients']['data']['recent'], 'name'));
     }
 
+    public function test_dashboard_charts_count_records_per_day(): void
+    {
+        $this->travelTo(now('Asia/Kolkata')->setDate(2026, 12, 8)->setTime(10, 0));
+        $advocate = $this->practiceOwner();
+        $client = $this->clientOf($advocate);
+        $this->caseOf($advocate, [$client], ['title' => 'Today', 'status' => 'active', 'next_hearing_date' => '2026-12-08']);
+        $this->caseOf($advocate, [$client], ['title' => 'Friday', 'status' => 'pending', 'next_hearing_date' => '2026-12-12']);
+        $this->caseOf($advocate, [$client], ['title' => 'Closed', 'status' => 'closed', 'next_hearing_date' => '2026-12-09']);
+        // 7 Dec 23:30 IST is 7 Dec 18:00 UTC: counted on the 7th of the practice's calendar.
+        $this->caseOf($advocate, [$client], ['title' => 'Old'])->forceFill(['created_at' => '2026-12-07 18:00:00'])->save();
+        // Outside the 30-day window.
+        $this->caseOf($advocate, [$client], ['title' => 'Older'])->forceFill(['created_at' => '2026-10-01 10:00:00'])->save();
+
+        $widgets = $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/dashboard/advocate')->assertOk()->json('data.widgets');
+
+        $trend = $widgets['cases']['data']['trend'];
+        $this->assertCount(30, $trend);
+        $this->assertSame(['date' => '2026-11-09', 'value' => 0], $trend[0]);
+        $this->assertSame(['date' => '2026-12-07', 'value' => 1], $trend[28]);
+        $this->assertSame(['date' => '2026-12-08', 'value' => 3], $trend[29]);
+        $this->assertSame(1, $widgets['clients']['data']['trend'][29]['value']);
+        $this->assertCount(30, $widgets['documents']['data']['trend']);
+
+        $ahead = $widgets['hearings']['data']['ahead'];
+        $this->assertCount(14, $ahead);
+        $this->assertSame(['date' => '2026-12-08', 'value' => 1], $ahead[0]);
+        $this->assertSame(0, $ahead[1]['value']);
+        $this->assertSame(['date' => '2026-12-12', 'value' => 1], $ahead[4]);
+        $this->assertSame(0, $widgets['tasks']['data']['no_due_date']);
+    }
+
     public function test_refresh_command_rebuilds_advocate_statistics(): void
     {
         $advocate = $this->practiceOwner();

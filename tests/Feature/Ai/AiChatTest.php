@@ -57,9 +57,10 @@ class AiChatTest extends TestCase
         $this->withHeaders($headers)->getJson('/api/v1/ai/status')->assertJsonPath('data.available', true)
             ->assertJsonPath('data.providers.0.provider', 'mock')->assertJsonPath('data.uses_external_provider', false);
 
+        // No language chosen: the answer follows the question (Hindi here).
         $first = $this->withHeaders($headers)->postJson('/api/v1/ai/conversations', ['content' => '  जमानत क्या होती है?  '])
             ->assertCreated()
-            ->assertJsonPath('data.conversation.language', 'hi')
+            ->assertJsonPath('data.conversation.language', 'auto')
             ->assertJsonPath('data.conversation.title', 'जमानत क्या होती है?')
             ->assertJsonPath('data.conversation.message_count', 2)
             ->assertJsonPath('data.messages.0.role', 'user')
@@ -89,6 +90,31 @@ class AiChatTest extends TestCase
         $this->withHeaders($this->bearer($advocate))->deleteJson("/api/v1/ai/conversations/{$uuid}")->assertOk();
         $this->assertSame(0, AiMessage::query()->count());
         $this->assertSame(2, AiRequest::query()->count());
+    }
+
+    public function test_by_default_each_answer_follows_the_language_of_its_question(): void
+    {
+        $this->useMockAi();
+        $headers = $this->bearer($this->practiceOwner());
+
+        $this->withHeaders($headers)->getJson('/api/v1/ai/status')->assertOk()->assertJsonPath('data.languages', ['auto', 'en', 'hi']);
+
+        // An English question gets an English answer ...
+        $uuid = $this->withHeaders($headers)->postJson('/api/v1/ai/conversations', ['content' => 'What is anticipatory bail?'])
+            ->assertCreated()
+            ->assertJsonPath('data.conversation.language', 'auto')
+            ->json('data.conversation.uuid');
+        $this->assertStringContainsString('sample answer', AiMessage::query()->latest('id')->value('content'));
+
+        // ... and a Hindi question in the same chat a Hindi one.
+        $this->withHeaders($headers)->postJson("/api/v1/ai/conversations/{$uuid}/messages", ['content' => 'धारा 376 क्या है?'])->assertCreated();
+        $this->assertStringContainsString('परीक्षण', AiMessage::query()->latest('id')->value('content'));
+
+        // A fixed language can be chosen and set back to automatic.
+        $this->withHeaders($headers)->patchJson("/api/v1/ai/conversations/{$uuid}", ['language' => 'en'])->assertOk()->assertJsonPath('data.language', 'en');
+        $this->withHeaders($headers)->postJson("/api/v1/ai/conversations/{$uuid}/messages", ['content' => 'धारा 376 क्या है?'])->assertCreated();
+        $this->assertStringContainsString('sample answer', AiMessage::query()->latest('id')->value('content'));
+        $this->withHeaders($headers)->patchJson("/api/v1/ai/conversations/{$uuid}", ['language' => 'auto'])->assertOk()->assertJsonPath('data.language', 'auto');
     }
 
     public function test_history_is_sent_back_to_the_provider(): void

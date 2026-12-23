@@ -97,11 +97,19 @@ class DashboardTest extends TestCase
         $headers = $this->registerAdvocate();
         $widgets = $this->withHeaders($headers)->getJson('/api/v1/dashboard/advocate')->assertOk()->json('data.widgets');
 
-        $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['total' => 0, 'active' => 0, 'pending' => 0, 'closed' => 0, 'recent' => []]], $widgets['cases']);
-        $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['today' => 0, 'this_week' => 0, 'overdue' => 0, 'items' => []]], $widgets['hearings']);
-        $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['total' => 0, 'with_portal' => 0, 'recent' => []]], $widgets['clients']);
-        $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['total' => 0, 'this_week' => 0, 'shared' => 0, 'recent' => []]], $widgets['documents']);
-        $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['open' => 0, 'due_today' => 0, 'overdue' => 0, 'urgent' => 0, 'items' => []]], $widgets['tasks']);
+        // 2026-12-23: the chart series (30 days of additions, 14 days of hearings) are all zero days.
+        $zeroDays = fn (array $series, int $days) => $this->assertSame(array_fill(0, $days, 0), array_column($series, 'value'));
+        $zeroDays($widgets['cases']['data']['trend'], 30);
+        $zeroDays($widgets['clients']['data']['trend'], 30);
+        $zeroDays($widgets['documents']['data']['trend'], 30);
+        $zeroDays($widgets['hearings']['data']['ahead'], 14);
+        $without = fn (array $widget, string $series) => [...$widget, 'data' => array_diff_key($widget['data'], [$series => true])];
+
+        $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['total' => 0, 'active' => 0, 'pending' => 0, 'closed' => 0, 'recent' => []]], $without($widgets['cases'], 'trend'));
+        $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['today' => 0, 'this_week' => 0, 'overdue' => 0, 'items' => []]], $without($widgets['hearings'], 'ahead'));
+        $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['total' => 0, 'with_portal' => 0, 'recent' => []]], $without($widgets['clients'], 'trend'));
+        $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['total' => 0, 'this_week' => 0, 'shared' => 0, 'recent' => []]], $without($widgets['documents'], 'trend'));
+        $this->assertSame(['status' => 'ready', 'module' => null, 'data' => ['open' => 0, 'due_today' => 0, 'overdue' => 0, 'urgent' => 0, 'no_due_date' => 0, 'items' => []]], $widgets['tasks']);
         // Phase 09: Legal AI is real data; no provider is set up in tests.
         $this->assertSame(['status' => 'ready', 'module' => null, 'data' => [
             'available' => false, 'reason' => 'not_configured', 'conversations' => 0, 'requests_today' => 0, 'daily_request_limit' => 50, 'recent' => [],
