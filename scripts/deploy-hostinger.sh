@@ -129,12 +129,22 @@ echo "Saved: $BACKUP"
 "$PHP" artisan event:cache
 "$PHP" artisan queue:restart
 
-# Only public/ is served; the code and .env stay outside the web root.
-if [[ "$(readlink "$WEB_ROOT" || true)" != "$APP_DIR/public" ]]; then
-  log "Pointing the site to public/"
-  if [[ -e "$WEB_ROOT" || -L "$WEB_ROOT" ]]; then mv "$WEB_ROOT" "$DATA_DIR/web_folder_before_$(date +%Y%m%d%H%M%S)"; fi
-  ln -s "$APP_DIR/public" "$WEB_ROOT"
-fi
+# The web folder holds only a copy of public/ whose index.php starts the application; the code and .env stay outside it.
+# PHP 8.4 is set in this folder's .htaccess, so that the hosting plan's PHP version (and every other site) is untouched.
+publish_web_folder() {
+  log "Publishing public/ to the web folder"
+  if [[ -L "$WEB_ROOT" ]]; then rm "$WEB_ROOT"; fi
+  mkdir -p "$WEB_ROOT"
+  if [[ -f "$WEB_ROOT/default.php" ]]; then mv "$WEB_ROOT/default.php" "$DATA_DIR/default.php.old"; fi
+  local item
+  for item in public/* ; do
+    [[ -L "$item" || "$item" == public/index.php ]] || cp -r "$item" "$WEB_ROOT/"
+  done
+  printf '<?php\n\nrequire %s;\n' "'$APP_DIR/public/index.php'" > "$WEB_ROOT/index.php"
+  { printf '<FilesMatch "\\.(php|phtml)$">\nSetHandler application/x-lsphp84\n</FilesMatch>\nDirectoryIndex index.php\n\n'; cat public/.htaccess; } > "$WEB_ROOT/.htaccess"
+  ln -sfn "$APP_DIR/storage/app/public" "$WEB_ROOT/storage"
+}
+publish_web_folder
 
 log "Checking https://$SITE/api/v1/health"
 curl -sS -m 20 -H 'Accept: application/json' "https://$SITE/api/v1/health" || true
