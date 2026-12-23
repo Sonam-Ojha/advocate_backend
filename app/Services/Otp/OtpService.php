@@ -75,7 +75,8 @@ class OtpService
         $trackingId = (string) Str::uuid();
 
         // A resend replaces a code that could still have been used.
-        $resend = DB::transaction(function () use ($phone, $purpose, $code, $ttl, $ip, $trackingId) {
+        $demoCode = $this->exposesTestCode() ? $code : null; // demo mode only: also kept readable in otp_codes.demo_code
+        $resend = DB::transaction(function () use ($phone, $purpose, $code, $ttl, $ip, $trackingId, $demoCode) {
             $open = OtpCode::query()
                 ->where('phone', $phone)
                 ->where('purpose', $purpose->value)
@@ -90,6 +91,7 @@ class OtpService
                 'phone' => $phone,
                 'purpose' => $purpose,
                 'code_hash' => $this->hash($phone, $code),
+                'demo_code' => $demoCode,
                 'expires_at' => Carbon::now()->addSeconds($ttl),
                 'ip_address' => $ip,
             ]);

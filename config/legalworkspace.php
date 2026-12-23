@@ -59,7 +59,7 @@ return [
     ],
 
     'auth' => [
-        'email_password_enabled' => (bool) env('AUTH_EMAIL_PASSWORD_ENABLED', true),
+        'email_password_enabled' => (bool) env('AUTH_EMAIL_PASSWORD_ENABLED', false),
         'mobile_otp_enabled' => (bool) env('AUTH_MOBILE_OTP_ENABLED', true),
         // Advocates register directly; professional verification is optional.
         'advocate_self_registration' => (bool) env('AUTH_ADVOCATE_SELF_REGISTRATION', true),

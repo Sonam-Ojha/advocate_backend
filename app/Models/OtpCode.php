@@ -18,8 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  * unused are closed with outcome "expired" and counted in `auth_events`
  * (legalworkspace:record-otp-expiries), so analytics outlive the rows.
  */
-#[Fillable(['tracking_id', 'phone', 'purpose', 'code_hash', 'attempts', 'expires_at', 'consumed_at', 'outcome', 'ip_address'])]
-#[Hidden(['code_hash'])]
+#[Fillable(['tracking_id', 'phone', 'purpose', 'code_hash', 'demo_code', 'attempts', 'expires_at', 'consumed_at', 'outcome', 'ip_address'])]
+#[Hidden(['code_hash', 'demo_code'])]
 class OtpCode extends Model
 {
     use MassPrunable;
