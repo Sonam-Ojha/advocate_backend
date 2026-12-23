@@ -53,18 +53,18 @@ class FeatureControlTest extends TestCase
         $list = $this->asAdmin($admin)->getJson('/api/v1/admin/features')->assertOk();
 
         $this->assertSame(array_keys(config('legalworkspace.features')), array_column($list->json('data.features'), 'key'));
-        $network = collect($list->json('data.features'))->firstWhere('key', 'network');
-        $this->assertTrue($network['controllable']);
-        $this->assertTrue($network['enabled']);
-        $this->assertSame('default', $network['source']);
-        $this->assertNull($network['setting']);
+        $community = collect($list->json('data.features'))->firstWhere('key', 'community');
+        $this->assertTrue($community['controllable']);
+        $this->assertTrue($community['enabled']);
+        $this->assertSame('default', $community['source']);
+        $this->assertNull($community['setting']);
         $this->assertFalse(collect($list->json('data.features'))->firstWhere('key', 'case_management')['controllable']);
 
         // A key the server does not check cannot be switched; unknown keys do not exist.
         $this->patchFeature($admin, 'case_management', ['enabled' => false])->assertStatus(422)->assertJsonPath('code', 'feature_not_controllable');
         $this->patchFeature($admin, 'nope', ['enabled' => false])->assertNotFound();
-        $this->patchFeature($admin, 'network', [])->assertUnprocessable()->assertJsonValidationErrors('enabled');
-        $this->asAdmin($admin)->patchJson('/api/v1/admin/features/network', ['enabled' => false])->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->patchFeature($admin, 'community', [])->assertUnprocessable()->assertJsonValidationErrors('enabled');
+        $this->asAdmin($admin)->patchJson('/api/v1/admin/features/community', ['enabled' => false])->assertUnprocessable()->assertJsonValidationErrors('reason');
     }
 
     public function test_global_off_applies_on_the_next_request_and_a_direct_api_call_cannot_bypass_it(): void
@@ -72,17 +72,17 @@ class FeatureControlTest extends TestCase
         $admin = $this->ownerAdmin();
         $advocate = $this->practiceOwner();
 
-        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/network/advocates')->assertOk();
+        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/community/posts')->assertOk();
         $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/auth/me')->assertOk()
-            ->assertJsonPath('data.features.network', ['enabled' => true, 'reason' => null]);
+            ->assertJsonPath('data.features.community', ['enabled' => true, 'reason' => null]);
 
-        $this->patchFeature($admin, 'network', ['enabled' => false])->assertOk()
+        $this->patchFeature($admin, 'community', ['enabled' => false])->assertOk()
             ->assertJsonPath('data.enabled', false)->assertJsonPath('data.source', 'global')->assertJsonPath('data.env_default', true);
 
-        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/network/advocates')->assertNotFound()->assertJsonPath('code', 'feature_disabled');
+        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/community/posts')->assertNotFound()->assertJsonPath('code', 'feature_disabled');
         $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/auth/me')
-            ->assertJsonPath('data.features.network', ['enabled' => false, 'reason' => 'disabled']);
-        $this->getJson('/api/v1/config')->assertJsonPath('data.features.network', false);
+            ->assertJsonPath('data.features.community', ['enabled' => false, 'reason' => 'disabled']);
+        $this->getJson('/api/v1/config')->assertJsonPath('data.features.community', false);
 
         // AI off: the service refuses a turn even when called directly; the dashboard and status say so.
         $this->useMockAi();
@@ -92,8 +92,8 @@ class FeatureControlTest extends TestCase
         $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/ai/status')->assertJsonPath('data.reason', 'disabled');
 
         // Back to the .env default.
-        $this->patchFeature($admin, 'network', ['enabled' => null])->assertOk()->assertJsonPath('data.source', 'default');
-        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/network/advocates')->assertOk();
+        $this->patchFeature($admin, 'community', ['enabled' => null])->assertOk()->assertJsonPath('data.source', 'default');
+        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/community/posts')->assertOk();
     }
 
     public function test_user_override_beats_role_override_beats_plan_override_and_global_off_beats_everything(): void
@@ -106,39 +106,39 @@ class FeatureControlTest extends TestCase
         $this->subscribe($other, $plan);
 
         // Plan override: everyone on the plan loses the feature.
-        $this->addOverride($admin, 'network', ['scope' => 'plan', 'target' => $plan->uuid, 'enabled' => false])->assertCreated()
+        $this->addOverride($admin, 'community', ['scope' => 'plan', 'target' => $plan->uuid, 'enabled' => false])->assertCreated()
             ->assertJsonPath('data.target.type', 'plan')->assertJsonPath('data.target.uuid', $plan->uuid);
-        $this->assertSame(['enabled' => false, 'reason' => 'restricted', 'source' => 'plan'], $this->state('network', $advocate));
-        $this->withHeaders($this->bearer($other))->getJson('/api/v1/network/advocates')->assertNotFound()->assertJsonPath('code', 'feature_disabled');
+        $this->assertSame(['enabled' => false, 'reason' => 'restricted', 'source' => 'plan'], $this->state('community', $advocate));
+        $this->withHeaders($this->bearer($other))->getJson('/api/v1/community/posts')->assertNotFound()->assertJsonPath('code', 'feature_disabled');
 
         // Role override beats the plan override.
-        $this->addOverride($admin, 'network', ['scope' => 'role', 'target' => 'advocate', 'enabled' => true])->assertCreated();
-        $this->assertSame(['enabled' => true, 'reason' => null, 'source' => 'role'], $this->state('network', $advocate));
+        $this->addOverride($admin, 'community', ['scope' => 'role', 'target' => 'advocate', 'enabled' => true])->assertCreated();
+        $this->assertSame(['enabled' => true, 'reason' => null, 'source' => 'role'], $this->state('community', $advocate));
 
         // User override beats the role override (only for that person).
-        $this->addOverride($admin, 'network', ['scope' => 'user', 'target' => $advocate->uuid, 'enabled' => false])->assertCreated();
-        $this->assertSame(['enabled' => false, 'reason' => 'restricted', 'source' => 'user'], $this->state('network', $advocate));
-        $this->assertSame('role', $this->state('network', $other)['source']);
-        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/network/advocates')->assertNotFound();
-        $this->withHeaders($this->bearer($other))->getJson('/api/v1/network/advocates')->assertOk();
+        $this->addOverride($admin, 'community', ['scope' => 'user', 'target' => $advocate->uuid, 'enabled' => false])->assertCreated();
+        $this->assertSame(['enabled' => false, 'reason' => 'restricted', 'source' => 'user'], $this->state('community', $advocate));
+        $this->assertSame('role', $this->state('community', $other)['source']);
+        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/community/posts')->assertNotFound();
+        $this->withHeaders($this->bearer($other))->getJson('/api/v1/community/posts')->assertOk();
 
         // A user override "on" does not survive global off.
-        $this->addOverride($admin, 'network', ['scope' => 'user', 'target' => $advocate->uuid, 'enabled' => true])->assertCreated();
+        $this->addOverride($admin, 'community', ['scope' => 'user', 'target' => $advocate->uuid, 'enabled' => true])->assertCreated();
         $this->assertSame(1, FeatureOverride::query()->where('scope', 'user')->count(), 'the same target replaces its override');
-        $this->assertSame('user', $this->state('network', $advocate)['source']);
-        $this->patchFeature($admin, 'network', ['enabled' => false])->assertOk();
-        $this->assertSame(['enabled' => false, 'reason' => 'disabled', 'source' => 'global'], $this->state('network', $advocate));
+        $this->assertSame('user', $this->state('community', $advocate)['source']);
+        $this->patchFeature($admin, 'community', ['enabled' => false])->assertOk();
+        $this->assertSame(['enabled' => false, 'reason' => 'disabled', 'source' => 'global'], $this->state('community', $advocate));
 
         // The preview shows the deciding source for one account.
-        $this->patchFeature($admin, 'network', ['enabled' => true])->assertOk();
+        $this->patchFeature($admin, 'community', ['enabled' => true])->assertOk();
         $preview = $this->asAdmin($admin)->getJson("/api/v1/admin/features/preview?user={$advocate->uuid}")->assertOk();
-        $network = collect($preview->json('data.features'))->firstWhere('key', 'network');
+        $community = collect($preview->json('data.features'))->firstWhere('key', 'community');
         $this->assertSame(['enabled' => true, 'reason' => null, 'source' => 'user'], [
-            'enabled' => $network['enabled'], 'reason' => $network['reason'], 'source' => $network['source'],
+            'enabled' => $community['enabled'], 'reason' => $community['reason'], 'source' => $community['source'],
         ]);
 
         // Counts in the list.
-        $row = collect($this->asAdmin($admin)->getJson('/api/v1/admin/features')->json('data.features'))->firstWhere('key', 'network');
+        $row = collect($this->asAdmin($admin)->getJson('/api/v1/admin/features')->json('data.features'))->firstWhere('key', 'community');
         $this->assertSame(['user' => ['total' => 1, 'active' => 1], 'role' => ['total' => 1, 'active' => 1], 'plan' => ['total' => 1, 'active' => 1]], $row['overrides']);
     }
 
@@ -178,13 +178,13 @@ class FeatureControlTest extends TestCase
         $profile = $verified->advocateProfile ?? new AdvocateProfile;
         $profile->forceFill(['user_id' => $verified->id, 'verification_status' => AdvocateVerificationStatus::Verified])->save();
 
-        $this->patchFeature($admin, 'network', ['requires_verification' => true])->assertOk()->assertJsonPath('data.requires_verification', true);
+        $this->patchFeature($admin, 'community', ['requires_verification' => true])->assertOk()->assertJsonPath('data.requires_verification', true);
 
-        $this->withHeaders($this->bearer($unverified))->getJson('/api/v1/network/advocates')
+        $this->withHeaders($this->bearer($unverified))->getJson('/api/v1/community/posts')
             ->assertForbidden()->assertJsonPath('code', 'verification_required');
         $this->withHeaders($this->bearer($unverified))->getJson('/api/v1/auth/me')
-            ->assertJsonPath('data.features.network', ['enabled' => false, 'reason' => 'verification_required']);
-        $this->withHeaders($this->bearer($verified))->getJson('/api/v1/network/advocates')->assertOk();
+            ->assertJsonPath('data.features.community', ['enabled' => false, 'reason' => 'verification_required']);
+        $this->withHeaders($this->bearer($verified))->getJson('/api/v1/community/posts')->assertOk();
     }
 
     public function test_history_audit_and_cache_versioning(): void
@@ -221,7 +221,7 @@ class FeatureControlTest extends TestCase
 
         $this->asAdmin($support)->getJson('/api/v1/admin/features')->assertForbidden()->assertJsonPath('code', 'permission_denied');
         $this->asAdmin($viewer)->getJson('/api/v1/admin/features')->assertOk();
-        $this->patchFeature($viewer, 'network', ['enabled' => false])->assertForbidden()->assertJsonPath('meta.permission', 'features.edit');
+        $this->patchFeature($viewer, 'community', ['enabled' => false])->assertForbidden()->assertJsonPath('meta.permission', 'features.edit');
 
         // Token requests never reach the console.
         $advocateAdmin = $this->practiceOwner();
@@ -229,16 +229,16 @@ class FeatureControlTest extends TestCase
         $this->withHeaders($this->bearer($advocateAdmin))->getJson('/api/v1/admin/features')->assertForbidden()->assertJsonPath('code', 'admin_web_only');
 
         // Re-authentication for changes.
-        $this->asAdmin($owner, reauth: false)->patchJson('/api/v1/admin/features/network', ['enabled' => false, 'reason' => 'Test'])
+        $this->asAdmin($owner, reauth: false)->patchJson('/api/v1/admin/features/community', ['enabled' => false, 'reason' => 'Test'])
             ->assertForbidden()->assertJsonPath('code', 'reauth_required');
-        $this->assertTrue(app(FeatureGate::class)->enabled('network'));
+        $this->assertTrue(app(FeatureGate::class)->enabled('community'));
 
         // Targets: an admin account, an unknown role or plan are refused.
-        $this->addOverride($owner, 'network', ['scope' => 'user', 'target' => $owner->uuid, 'enabled' => false])->assertUnprocessable()->assertJsonValidationErrors('target');
-        $this->addOverride($owner, 'network', ['scope' => 'role', 'target' => 'super_admin', 'enabled' => false])->assertUnprocessable();
-        $this->addOverride($owner, 'network', ['scope' => 'plan', 'target' => '6f1c2d3e-4b5a-4c6d-8e7f-001122334455', 'enabled' => false])->assertUnprocessable();
-        $this->addOverride($owner, 'network', ['scope' => 'team', 'target' => 'x', 'enabled' => false])->assertUnprocessable()->assertJsonValidationErrors('scope');
-        $this->addOverride($owner, 'network', ['scope' => 'role', 'target' => 'client', 'enabled' => false, 'expires_at' => now()->subDay()->toIso8601String()])
+        $this->addOverride($owner, 'community', ['scope' => 'user', 'target' => $owner->uuid, 'enabled' => false])->assertUnprocessable()->assertJsonValidationErrors('target');
+        $this->addOverride($owner, 'community', ['scope' => 'role', 'target' => 'super_admin', 'enabled' => false])->assertUnprocessable();
+        $this->addOverride($owner, 'community', ['scope' => 'plan', 'target' => '6f1c2d3e-4b5a-4c6d-8e7f-001122334455', 'enabled' => false])->assertUnprocessable();
+        $this->addOverride($owner, 'community', ['scope' => 'team', 'target' => 'x', 'enabled' => false])->assertUnprocessable()->assertJsonValidationErrors('scope');
+        $this->addOverride($owner, 'community', ['scope' => 'role', 'target' => 'client', 'enabled' => false, 'expires_at' => now()->subDay()->toIso8601String()])
             ->assertUnprocessable()->assertJsonValidationErrors('expires_at');
         $this->asAdmin($owner)->getJson('/api/v1/admin/features/preview?user=6f1c2d3e-4b5a-4c6d-8e7f-001122334455')->assertNotFound();
     }

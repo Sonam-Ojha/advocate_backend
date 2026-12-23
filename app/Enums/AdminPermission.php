@@ -50,10 +50,6 @@ enum AdminPermission: string
     case LegalEdit = 'legal.edit';
     case LegalApprove = 'legal.approve';
 
-    case CourtsView = 'courts.view';
-    case CourtsCreate = 'courts.create';
-    case CourtsEdit = 'courts.edit';
-
     case CmsView = 'cms.view';
     case CmsEdit = 'cms.edit';
     case CmsApprove = 'cms.approve';
@@ -147,7 +143,7 @@ enum AdminPermission: string
             'community_moderator' => ['dashboard.view', 'advocates.view'],
             'finance_admin' => ['dashboard.view', ...$pick(['billing', 'complimentary', 'plans', 'subscriptions', 'payments', 'invoices', 'analytics']), 'advocates.view'],
             'content_manager' => ['dashboard.view', ...$pick(['cms', 'legal', 'notifications'])],
-            'technical_admin' => ['dashboard.view', ...$pick(['ai', 'features', 'courts', 'app_control', 'integrations', 'system']), 'audit.view', 'security.view'],
+            'technical_admin' => ['dashboard.view', ...$pick(['ai', 'features', 'app_control', 'integrations', 'system']), 'audit.view', 'security.view'],
         ];
     }
 }

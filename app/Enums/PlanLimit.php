@@ -27,8 +27,6 @@ enum PlanLimit: string
     case JuniorAdvocates = 'junior_advocates';
     /** Phase 17: active chat groups the advocate created. */
     case Groups = 'groups';
-    /** Phase 17: case referrals the advocate sent this calendar month (billing timezone). */
-    case CaseReferralsMonthly = 'case_referrals_monthly';
 
     /** @return array<int, string> */
     public static function values(): array

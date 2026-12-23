@@ -12,7 +12,7 @@ use Throwable;
  */
 final class UploadLimits
 {
-    public const KINDS = ['documents', 'chat', 'photo', 'verification', 'support'];
+    public const KINDS = ['documents', 'chat', 'verification', 'support'];
 
     public const MIN_MB = 1;
 
@@ -21,7 +21,6 @@ final class UploadLimits
     private const CONFIG = [
         'documents' => 'legalworkspace.documents.max_upload_mb',
         'chat' => 'legalworkspace.messaging.max_upload_mb',
-        'photo' => 'legalworkspace.network.photo_max_mb',
         'verification' => 'legalworkspace.people.verification.max_file_mb',
         'support' => 'legalworkspace.content.support.max_upload_mb',
     ];

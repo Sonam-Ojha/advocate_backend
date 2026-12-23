@@ -9,12 +9,9 @@ return [
         'documents' => 'दस्तावेज़',
         'ai_assistant' => 'AI सहायक',
         'legal_knowledge' => 'कानूनी ज्ञानकोश',
-        'court_tracker' => 'कोर्ट ट्रैकर',
         'chat' => 'चैट',
         'groups' => 'समूह',
         'community' => 'समुदाय',
-        'network' => 'नेटवर्किंग',
-        'case_referrals' => 'केस रेफ़रल',
         'search' => 'सार्वभौमिक खोज',
     ],
     'errors' => [

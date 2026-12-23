@@ -10,7 +10,6 @@ enum SupportTicketCategory: string
     case Technical = 'technical';
     case Verification = 'verification';
     case Ai = 'ai';
-    case Courts = 'courts';
     case Other = 'other';
 
     /** @return list<string> */

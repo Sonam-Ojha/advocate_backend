@@ -56,9 +56,9 @@ class FeatureManagementTest extends TestCase
     {
         $plan = $this->billingPlan(['features' => ['ai_assistant', 'chambers']]);
         $admin = $this->adminWith(['features.view', 'features.edit']);
-        $this->asAdmin($admin)->postJson('/api/v1/admin/features/network/overrides', ['scope' => 'plan', 'target' => $plan->uuid, 'enabled' => false, 'reason' => 'Not in Basic'])->assertCreated();
+        $this->asAdmin($admin)->postJson('/api/v1/admin/features/community/overrides', ['scope' => 'plan', 'target' => $plan->uuid, 'enabled' => false, 'reason' => 'Not in Basic'])->assertCreated();
         $row = collect($this->asAdmin($admin)->getJson('/api/v1/admin/features-matrix')->assertOk()->json('data.plans'))->firstWhere('uuid', $plan->uuid);
         $this->assertSame(['ai_assistant', 'chambers'], $row['entitlements']);
-        $this->assertSame(['network' => false], $row['switch_overrides']);
+        $this->assertSame(['community' => false], $row['switch_overrides']);
     }
 }

@@ -19,7 +19,4 @@ enum Permission: string
     // Phase 11: subscriptions, complimentary access and payments.
     case ManageBilling = 'admin.billing.manage';
 
-    // Phase 12: court data providers, court directory, board reporters.
-    case ManageCourts = 'admin.courts.manage';
-
 }

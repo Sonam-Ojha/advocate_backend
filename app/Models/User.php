@@ -90,16 +90,6 @@ class User extends Authenticatable implements HasLocalePreference
     }
 
     /**
-     * Professional profile for other advocates (Phase 13); made on first use.
-     *
-     * @return HasOne<AdvocateNetworkProfile, $this>
-     */
-    public function networkProfile(): HasOne
-    {
-        return $this->hasOne(AdvocateNetworkProfile::class);
-    }
-
-    /**
      * Client records (in any practice) linked to this client portal account.
      *
      * @return HasMany<Client, $this>

@@ -9,12 +9,9 @@ return [
         'documents' => 'Documents',
         'ai_assistant' => 'AI assistant',
         'legal_knowledge' => 'Legal knowledge base',
-        'court_tracker' => 'Court tracker',
         'chat' => 'Chat',
         'groups' => 'Groups',
         'community' => 'Community',
-        'network' => 'Networking',
-        'case_referrals' => 'Case referrals',
         'search' => 'Universal search',
     ],
     'errors' => [

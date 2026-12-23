@@ -8,7 +8,6 @@ return [
         'technical' => 'तकनीकी समस्या',
         'verification' => 'अधिवक्ता सत्यापन',
         'ai' => 'लीगल AI',
-        'courts' => 'कोर्ट ट्रैकर',
         'other' => 'कुछ और',
     ],
     'statuses' => [

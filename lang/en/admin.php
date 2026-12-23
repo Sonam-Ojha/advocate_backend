@@ -52,7 +52,7 @@ return [
             'community_moderator' => 'Community oversight; give it the permissions it needs.',
             'finance_admin' => 'Plans, subscriptions, payments and complimentary access.',
             'content_manager' => 'Help pages, policies and the legal library.',
-            'technical_admin' => 'AI providers, feature control and court data settings.',
+            'technical_admin' => 'AI providers, feature control and system settings.',
         ],
     ],
 ];

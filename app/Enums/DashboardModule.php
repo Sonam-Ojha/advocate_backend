@@ -14,11 +14,9 @@ enum DashboardModule: string
     case Clients = 'clients';
     case Documents = 'documents';
     case Tasks = 'tasks';
-    case CourtTracker = 'court_tracker';
     case LegalAi = 'legal_ai';
     case Messaging = 'messaging';
     // Phase 15: modules that dashboard widgets and quick actions can depend on.
     case Chambers = 'chambers';
-    case Network = 'network';
     case Community = 'community';
 }

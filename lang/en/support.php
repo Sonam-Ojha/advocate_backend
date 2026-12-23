@@ -8,7 +8,6 @@ return [
         'technical' => 'Technical problem',
         'verification' => 'Advocate verification',
         'ai' => 'Legal AI',
-        'courts' => 'Court tracker',
         'other' => 'Something else',
     ],
     'statuses' => [

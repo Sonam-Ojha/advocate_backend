@@ -42,7 +42,7 @@ class SystemSettingsTest extends TestCase
         $this->assertFalse($limits['chat_send_per_minute']['critical']);
 
         $uploads = $this->getJson('/api/v1/admin/system/settings/uploads')->assertOk()->json('data.fields');
-        $this->assertSame(['documents' => 25, 'chat' => 20, 'photo' => 2, 'verification' => 10, 'support' => 10], array_map(fn ($f) => $f['value'], $uploads));
+        $this->assertSame(['documents' => 25, 'chat' => 20, 'verification' => 10, 'support' => 10], array_map(fn ($f) => $f['value'], $uploads));
         $this->assertSame([1, 100], [$uploads['documents']['min'], $uploads['documents']['max']]);
 
         $security = $this->getJson('/api/v1/admin/system/settings/security')->assertOk()->json('data.fields');
@@ -156,12 +156,12 @@ class SystemSettingsTest extends TestCase
     public function test_upload_limits_follow_the_setting_in_rules_config_and_option_payloads(): void
     {
         $this->asAdmin($this->systemAdmin())->putJson('/api/v1/admin/system/settings/uploads', [
-            'values' => ['documents' => 1, 'chat' => 3, 'photo' => 4, 'verification' => 5, 'support' => 6], 'reason' => 'Small server',
+            'values' => ['documents' => 1, 'chat' => 3, 'verification' => 5, 'support' => 6], 'reason' => 'Small server',
         ])->assertOk();
 
         $this->app['auth']->forgetGuards();
         $this->getJson('/api/v1/config')->assertOk()
-            ->assertJsonPath('data.app.uploads', ['documents' => 1, 'chat' => 3, 'photo' => 4, 'verification' => 5, 'support' => 6])
+            ->assertJsonPath('data.app.uploads', ['documents' => 1, 'chat' => 3, 'verification' => 5, 'support' => 6])
             ->assertJsonPath('data.documents.max_upload_mb', 1)
             ->assertJsonPath('data.app.maintenance.enabled', false);
 

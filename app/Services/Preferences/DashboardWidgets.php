@@ -16,7 +16,7 @@ use App\Enums\PlanFeature;
 class DashboardWidgets
 {
     public const ADVOCATE = [
-        'today_hearings', 'upcoming_hearings', 'active_cases', 'pending_tasks', 'recent_clients', 'court_tracker',
+        'today_hearings', 'upcoming_hearings', 'active_cases', 'pending_tasks', 'recent_clients',
         'recent_documents', 'unread_messages', 'notifications',
         'quick_actions', 'ai_shortcuts', 'chambers', 'account_setup',
     ];
@@ -30,7 +30,7 @@ class DashboardWidgets
     public const SOURCES = [
         'advocate' => [
             'today_hearings' => 'widgets.hearings', 'upcoming_hearings' => 'widgets.hearings', 'active_cases' => 'widgets.cases',
-            'pending_tasks' => 'widgets.tasks', 'recent_clients' => 'widgets.clients', 'court_tracker' => 'widgets.court_tracker',
+            'pending_tasks' => 'widgets.tasks', 'recent_clients' => 'widgets.clients',
             'recent_documents' => 'widgets.documents', 'unread_messages' => 'widgets.messages', 'notifications' => 'widgets.notifications',
             'quick_actions' => 'quick_actions', 'ai_shortcuts' => 'widgets.legal_ai', 'chambers' => 'widgets.chambers',
             'account_setup' => 'widgets.account_setup',
@@ -68,7 +68,6 @@ class DashboardWidgets
             'pending_tasks' => $can->check(DashboardModule::Tasks, ['practice' => true]),
             'recent_clients' => $can->check(DashboardModule::Clients, ['practice' => true]),
             'recent_documents' => $can->check(DashboardModule::Documents, ['practice' => true]),
-            'court_tracker' => $can->check(DashboardModule::CourtTracker, ['feature' => 'court_tracker', 'practice' => true]),
             'unread_messages' => $can->check(DashboardModule::Messaging, ['feature' => 'messaging']),
             // The shortcuts start new AI conversations: a premium feature of the plan.
             'ai_shortcuts' => $can->check(DashboardModule::LegalAi, [

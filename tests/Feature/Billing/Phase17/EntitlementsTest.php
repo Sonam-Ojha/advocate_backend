@@ -41,10 +41,8 @@ class EntitlementsTest extends TestCase
         $this->activatePlan($advocate, $this->billingPlan(['features' => ['ai_assistant', 'chambers']]));
         $headers = $this->bearer($advocate);
 
-        $this->withHeaders($headers)->postJson('/api/v1/courts', ['name' => 'Bombay High Court', 'type' => 'high_court', 'city' => 'Mumbai'])
-            ->assertStatus(402)->assertJsonPath('code', 'feature_not_in_plan')->assertJsonPath('meta.feature', 'court_tracker');
         $this->withHeaders($headers)->postJson('/api/v1/chat/groups', ['name' => 'Bar discussions', 'visibility' => 'public'])
-            ->assertStatus(402)->assertJsonPath('meta.feature', 'groups');
+            ->assertStatus(402)->assertJsonPath('code', 'feature_not_in_plan')->assertJsonPath('meta.feature', 'groups');
     }
 
     public function test_enforcement_off_ignores_plan_limits_and_features(): void

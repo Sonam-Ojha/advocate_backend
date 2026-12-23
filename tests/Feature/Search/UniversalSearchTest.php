@@ -15,7 +15,6 @@ use Tests\Support\AuthTestHelpers;
 use Tests\Support\BillingTestHelpers;
 use Tests\Support\ChamberTestHelpers;
 use Tests\Support\MessagingTestHelpers;
-use Tests\Support\NetworkFinanceTestHelpers;
 use Tests\Support\Phase15TestHelpers;
 use Tests\Support\PracticeTestHelpers;
 use Tests\TestCase;
@@ -26,7 +25,7 @@ use Tests\TestCase;
  */
 class UniversalSearchTest extends TestCase
 {
-    use AuthTestHelpers, BillingTestHelpers, ChamberTestHelpers, MessagingTestHelpers, NetworkFinanceTestHelpers,
+    use AuthTestHelpers, BillingTestHelpers, ChamberTestHelpers, MessagingTestHelpers,
         Phase15TestHelpers, PracticeTestHelpers, RefreshDatabase;
 
     protected function setUp(): void
@@ -299,8 +298,7 @@ class UniversalSearchTest extends TestCase
 
         $direct = $this->directWith($portal, $owner);
         $this->say($portal, $direct, 'Private hello')->assertCreated();
-        $this->listProfile($stranger);
-        $this->connect($colleague, $stranger);
+        $this->joinChamber($this->chamberOf($colleague), user: $stranger);
         $theirs = $this->directWith($colleague, $stranger);
         $group = $this->group($owner, ['name' => 'Rastogi study circle']);
         $otherGroup = $this->group($stranger, ['name' => 'Rastogi secret group', 'visibility' => 'private']);
@@ -336,32 +334,27 @@ class UniversalSearchTest extends TestCase
         $this->assertNotContains($thread, $this->uuids($this->bearer($member), 'chauhan'));
     }
 
-    public function test_directory_referrals_posts_and_library(): void
+    public function test_posts_and_library(): void
     {
         $owner = $this->practiceOwner();
-        $listed = $this->practiceOwner(['name' => 'Advocate Trivedi']);
-        $hidden = $this->practiceOwner(['name' => 'Hidden Trivedi']);
-        $this->listProfile($listed, ['headline' => 'Civil and property matters']);
-        $this->refer($owner, $listed, ['title' => 'Trivedi partition suit'])->assertCreated();
-        $outsider = $this->practiceOwner();
-        $this->refer($outsider, $listed, ['title' => 'Trivedi other referral'])->assertCreated();
-        $this->communityPost($listed, ['title' => 'Trivedi question on limitation'])->assertCreated();
+        $author = $this->practiceOwner(['name' => 'Advocate Trivedi']);
+        $this->communityPost($author, ['title' => 'Trivedi question on limitation'])->assertCreated();
         $act = LegalSource::query()->create(['kind' => 'act', 'title' => 'Trivedi Tenancy Act', 'source_url' => 'https://example.test/act', 'text_status' => 'link_only']);
 
         $groups = $this->searchGroups($this->bearer($owner), 'trivedi');
-        $this->assertSame([$listed->uuid], array_column($groups['advocates']['items'], 'uuid'));
-        $this->assertSame(['type' => 'advocate', 'advocate' => $listed->uuid], $groups['advocates']['items'][0]['link']);
-        $this->assertSame(['Trivedi partition suit'], array_column($groups['referrals']['items'], 'title'));
-        $this->assertSame('sent', $groups['referrals']['items'][0]['meta']['direction']);
+        // The advocate network (advocates, referrals) is no longer searched.
+        $this->assertArrayNotHasKey('advocates', $groups);
+        $this->assertArrayNotHasKey('referrals', $groups);
         $this->assertSame(['Trivedi question on limitation'], array_column($groups['posts']['items'], 'title'));
         $this->assertSame(['type' => 'library', 'source' => $act->uuid], $groups['library']['items'][0]['link']);
-        $this->assertNotContains($hidden->uuid, $this->uuids($this->bearer($owner), 'trivedi'));
 
         // Switched-off modules return nothing.
-        config(['legalworkspace.features.network' => false, 'legalworkspace.features.community' => false, 'legalworkspace.features.ai_assistant' => false]);
-        $this->assertSame([], array_intersect(['advocates', 'referrals', 'posts', 'library'], array_keys($this->searchGroups($this->bearer($owner), 'trivedi'))));
+        config(['legalworkspace.features.community' => false, 'legalworkspace.features.ai_assistant' => false]);
+        $this->assertSame([], array_intersect(['posts', 'library'], array_keys($this->searchGroups($this->bearer($owner), 'trivedi'))));
         $this->app['auth']->forgetGuards();
-        $this->withHeaders($this->bearer($owner))->getJson('/api/v1/search?q=trivedi&type=advocates')->assertOk()
+        $this->withHeaders($this->bearer($owner))->getJson('/api/v1/search?q=trivedi&type=posts')->assertOk()
             ->assertJsonPath('data.items', [])->assertJsonPath('data.pagination.total', 0);
+        $this->app['auth']->forgetGuards();
+        $this->withHeaders($this->bearer($owner))->getJson('/api/v1/search?q=trivedi&type=advocates')->assertUnprocessable();
     }
 }

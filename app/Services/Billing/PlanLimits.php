@@ -14,7 +14,6 @@ use App\Models\User;
 use App\Services\Ai\AiUsage;
 use App\Support\Api\ApiResponse;
 use App\Support\UploadLimits;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 
@@ -27,8 +26,6 @@ class PlanLimits
 {
     private const MB = 1048576;
 
-    public function __construct(private readonly BillingSettings $settings) {}
-
     public function used(User $user, PlanLimit $limit): ?int
     {
         return match ($limit) {
@@ -39,8 +36,6 @@ class PlanLimits
             PlanLimit::JuniorAdvocates => $this->chamberSeats($user, MembershipRole::JuniorAdvocate),
             PlanLimit::Groups => DB::table('conversations')->where('created_by', $user->id)
                 ->where('type', ConversationType::Group->value)->where('status', 'active')->count(),
-            PlanLimit::CaseReferralsMonthly => DB::table('case_referrals')->where('from_user_id', $user->id)
-                ->where('created_at', '>=', CarbonImmutable::now()->setTimezone($this->settings->timezone())->startOfMonth()->utc())->count(),
             PlanLimit::AiDailyRequests, PlanLimit::AiMonthlyRequests, PlanLimit::AiMonthlyTokens => $this->aiUsed($user, $limit),
             PlanLimit::UploadMb => null,
         };

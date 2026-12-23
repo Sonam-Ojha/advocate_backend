@@ -30,9 +30,7 @@ enum CaseActivityType: string
     case HearingAdjourned = 'hearing_adjourned';
     /** Phase 07: a scheduled hearing was cancelled. */
     case HearingCancelled = 'hearing_cancelled';
-    /** Phase 12: the court record of the case was updated by hand or from a court data provider (advocates only). */
-    case CourtRecordUpdated = 'court_record_updated';
-    /** Phase 13: the case was referred to another advocate (advocates only). */
+    /** Phase 13: the case was referred to another advocate (advocates only). No longer written (case referrals were removed); kept for existing timeline entries. */
     case Referred = 'case_referred';
     /** Phase 13: a fee was issued for the case or a payment recorded (advocates only). */
     case FeeRecorded = 'fee_recorded';

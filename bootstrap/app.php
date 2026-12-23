@@ -2,7 +2,6 @@
 
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureAuthMethodEnabled;
-use App\Http\Middleware\EnsureCourtTracker;
 use App\Http\Middleware\EnsureFeature;
 use App\Http\Middleware\EnsurePlatformAvailable;
 use App\Http\Middleware\EnsureSubscriptionAccess;
@@ -67,7 +66,6 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.method' => EnsureAuthMethodEnabled::class,
             'active' => EnsureUserIsActive::class,
             'subscription' => EnsureSubscriptionAccess::class,
-            'court.tracker' => EnsureCourtTracker::class,
             'feature' => EnsureFeature::class,
             // Phase 16: Super Admin console (docs/ADMIN_SECURITY.md).
             'admin' => EnsureAdmin::class,

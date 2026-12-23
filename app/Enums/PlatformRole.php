@@ -20,7 +20,7 @@ enum PlatformRole: string
     public function permissions(): array
     {
         return match ($this) {
-            self::SuperAdmin => [Permission::AccessAdminPanel->value, Permission::ManageAi->value, Permission::ManageBilling->value, Permission::ManageCourts->value],
+            self::SuperAdmin => [Permission::AccessAdminPanel->value, Permission::ManageAi->value, Permission::ManageBilling->value],
             self::Advocate => [Permission::AccessAdvocatePortal->value, Permission::UseAiAssistant->value],
             self::Client => [Permission::AccessClientPortal->value],
         };

@@ -220,49 +220,6 @@ return [
             'body' => 'A refund of :amount for payment :reference has been completed. The credit note is under Subscription.',
         ],
     ],
-    // Court tracker (Phase 12): the live court room board says your matter is coming up.
-    'court' => [
-        'case_approaching' => [
-            'title' => 'Your matter is coming up: :case',
-            'body' => ':courtroom, :court is at item :current. Your matter ":case" is item :item (:ahead ahead). Reported by an advocate in the court room, not by the court.',
-        ],
-        'case_called' => [
-            'title' => 'Your matter is being heard: :case',
-            'body' => ':courtroom, :court is reported at item :item, your matter ":case". Reported by an advocate in the court room, not by the court.',
-        ],
-    ],
-    // Advocate network and case referrals (Phase 13).
-    'network' => [
-        'connection_request' => [
-            'title' => 'Connection request from :name',
-            'body' => ':name would like to connect with you on the advocate network.',
-        ],
-        'connection_accepted' => [
-            'title' => ':name accepted your request',
-            'body' => 'You are now connected with :name.',
-        ],
-        'referral_received' => [
-            'title' => 'New case referral from :name',
-            'body' => ':name referred a matter to you: ":title" (:reference). Open it to accept or decline.',
-        ],
-        'referral_accepted' => [
-            'title' => 'Referral accepted: :title',
-            'body' => ':name accepted your referral :reference.',
-        ],
-        'referral_rejected' => [
-            'title' => 'Referral declined: :title',
-            'body' => ':name declined your referral :reference.',
-        ],
-        'referral_withdrawn' => [
-            'title' => 'Referral withdrawn: :title',
-            'body' => ':name withdrew the referral :reference.',
-        ],
-        'referral_completed' => [
-            'title' => 'Referral completed: :title',
-            'body' => ':name marked the referral :reference as completed.',
-        ],
-    ],
-
     'messages' => [
         // Push previews never contain the message text or the case title.
         'new_direct' => ['title' => ':name', 'body' => 'Sent you a new message.'],

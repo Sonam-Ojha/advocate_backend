@@ -40,9 +40,9 @@ class BillingAdminTest extends TestCase
         // Nothing is seeded.
         $this->withHeaders($admin)->getJson('/api/v1/admin/billing/plans')->assertOk()
             ->assertJsonCount(0, 'data.plans')
-            // Phase 17 D3 added the last five features.
-            ->assertJsonPath('data.options.features', ['ai_assistant', 'legal_ai', 'chambers', 'networking', 'community',
-                'court_tracker', 'groups', 'case_referrals', 'advanced_analytics', 'legal_knowledge'])
+            // Phase 17 D3 added the last three features.
+            ->assertJsonPath('data.options.features', ['ai_assistant', 'legal_ai', 'chambers', 'community',
+                'groups', 'advanced_analytics', 'legal_knowledge'])
             ->assertJsonPath('data.options.billing_cycles.2', ['key' => 'half_yearly', 'months' => 6]);
 
         $this->withHeaders($admin)->postJson('/api/v1/admin/billing/plans', [
@@ -61,10 +61,10 @@ class BillingAdminTest extends TestCase
                 'features' => ['ai_assistant', 'legal_ai'], 'limits' => ['ai_daily_requests' => 50, 'clients' => null], 'sort_order' => $i,
             ])->assertCreated()
                 ->assertJsonPath('data.duration_months', $months)->assertJsonPath('data.is_active', false)
-                // Phase 17 D3 added the last seven limits.
+                // Phase 17 D3 added the last six limits.
                 ->assertJsonPath('data.limits', ['ai_daily_requests' => 50, 'ai_monthly_requests' => null, 'active_cases' => null, 'clients' => null,
                     'storage_mb' => null, 'upload_mb' => null, 'ai_monthly_tokens' => null, 'chamber_members' => null, 'junior_advocates' => null,
-                    'groups' => null, 'case_referrals_monthly' => null]);
+                    'groups' => null]);
         }
         $this->withHeaders($admin)->postJson('/api/v1/admin/billing/plans', [
             'code' => 'pro-monthly', 'name' => 'Duplicate', 'billing_cycle' => 'monthly', 'price_minor' => 100, 'discount_percent' => 0, 'features' => [],

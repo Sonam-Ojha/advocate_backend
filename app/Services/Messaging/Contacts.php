@@ -2,12 +2,10 @@
 
 namespace App\Services\Messaging;
 
-use App\Enums\ConnectionStatus;
 use App\Enums\MembershipStatus;
 use App\Enums\OrganizationStatus;
 use App\Enums\OrganizationType;
 use App\Enums\PlatformRole;
-use App\Models\AdvocateConnection;
 use App\Models\Client;
 use App\Models\User;
 use App\Models\UserBlock;
@@ -21,8 +19,7 @@ use Illuminate\Support\Facades\DB;
  *
  * - advocate ↔ client: the client has a portal account and is in a practice the advocate can see
  *   (PracticeAccess::clients, so a member sees only clients of their own cases);
- * - advocate ↔ advocate: an accepted connection (Phase 13) or an active chamber both belong to
- *   (covers a chamber head and their juniors);
+ * - advocate ↔ advocate: an active chamber both belong to (covers a chamber head and their juniors);
  * - never client ↔ client, never the Super Admin, never anyone who blocked the other.
  */
 class Contacts
@@ -82,21 +79,13 @@ class Contacts
         $otherAdvocate = $this->isAdvocate($other);
 
         $result = match (true) {
-            $meAdvocate && $otherAdvocate => $this->connected($me, $other) || $this->shareChamber($me, $other),
+            $meAdvocate && $otherAdvocate => $this->shareChamber($me, $other),
             $meAdvocate && $this->isClient($other) => $this->advocateSeesClientUser($me, $other),
             $otherAdvocate && $this->isClient($me) => $this->advocateSeesClientUser($other, $me),
             default => false,
         };
 
         return $this->memo[$key] = $result;
-    }
-
-    public function connected(User $a, User $b): bool
-    {
-        return AdvocateConnection::query()
-            ->where('pair_key', AdvocateConnection::pairKey($a->id, $b->id))
-            ->where('status', ConnectionStatus::Accepted->value)
-            ->exists();
     }
 
     public function shareChamber(User $a, User $b): bool
@@ -139,10 +128,6 @@ class Contacts
                 $ids = $this->practice->clients($context)->whereNotNull('clients.user_id')->whereNull('clients.archived_at')->pluck('clients.user_id');
                 $ids->each(fn ($id) => $found->put($id, $found->get($id, 'client')));
             }
-
-            AdvocateConnection::query()->where('status', ConnectionStatus::Accepted->value)
-                ->where(fn ($q) => $q->where('requester_id', $me->id)->orWhere('addressee_id', $me->id))
-                ->get()->each(fn (AdvocateConnection $c) => $found->put($c->otherId($me->id), 'connection'));
 
             DB::table('organization_user as mine')
                 ->join('organization_user as theirs', 'theirs.organization_id', '=', 'mine.organization_id')

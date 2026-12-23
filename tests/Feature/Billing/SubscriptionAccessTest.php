@@ -160,8 +160,6 @@ class SubscriptionAccessTest extends TestCase
         $uuid = '00000000-0000-4000-8000-000000000000';
         $allowed = [
             'api.v1.chambers.leave', 'api.v1.chamber-invitations.reject',
-            // Phase 13: declining or ending something that involves another advocate.
-            'api.v1.network.connections.reject', 'api.v1.network.connections.destroy', 'api.v1.referrals.reject', 'api.v1.referrals.withdraw',
             // Phase 14: reading, privacy and safety in chat.
             'api.v1.chat.conversations.read', 'api.v1.chat.conversations.delivered', 'api.v1.chat.conversations.typing',
             'api.v1.chat.conversations.settings', 'api.v1.chat.heartbeat', 'api.v1.chat.settings.update', 'api.v1.chat.blocks.store',

@@ -185,7 +185,7 @@ class UsageTrackingTest extends TestCase
 
     public function test_route_map_covers_every_feature_and_ignores_polling(): void
     {
-        $this->assertSame('court_tracker', FeatureRouteMap::featureFor('api.v1.cases.court.show')?->value);
+        $this->assertSame('cases', FeatureRouteMap::featureFor('api.v1.cases.show')?->value);
         $this->assertSame('documents', FeatureRouteMap::featureFor('api.v1.cases.documents.store')?->value);
         $this->assertSame('groups', FeatureRouteMap::featureFor('api.v1.chat.groups.index')?->value);
         $this->assertSame('chat', FeatureRouteMap::featureFor('api.v1.chat.messages.index')?->value);
@@ -199,7 +199,7 @@ class UsageTrackingTest extends TestCase
         // Every mapped prefix names a real route.
         $names = collect(app('router')->getRoutes()->getRoutes())->map(fn ($r) => $r->getName())->filter()->values();
         $features = $names->map(fn ($n) => FeatureRouteMap::featureFor($n)?->value)->filter()->unique()->values()->all();
-        foreach (['cases', 'clients', 'hearings', 'documents', 'ai_assistant', 'legal_knowledge', 'court_tracker', 'chat', 'groups', 'community', 'network', 'case_referrals', 'search'] as $feature) {
+        foreach (['cases', 'clients', 'hearings', 'documents', 'ai_assistant', 'legal_knowledge', 'chat', 'groups', 'community', 'search'] as $feature) {
             $this->assertContains($feature, $features, $feature);
         }
     }

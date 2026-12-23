@@ -37,7 +37,7 @@ class Community
     public function feed(User $me, array $filters): Builder
     {
         $query = CommunityPost::query()->whereNull('deleted_at')
-            ->with(['author.roles', 'author.networkProfile', 'author.advocateProfile', 'category', 'attachments']);
+            ->with(['author.roles', 'author.advocateProfile', 'category', 'attachments']);
 
         if (($filters['scope'] ?? null) === 'mine') {
             $query->where('author_id', $me->id);
@@ -169,7 +169,7 @@ class Community
     public function comments(CommunityPost $post): Builder
     {
         return $post->comments()->getQuery()->whereNull('deleted_at')->where('status', 'published')
-            ->with(['author.roles', 'author.networkProfile', 'author.advocateProfile'])->orderBy('id');
+            ->with(['author.roles', 'author.advocateProfile'])->orderBy('id');
     }
 
     public function comment(User $me, CommunityPost $post, string $body, ?string $parentUuid): CommunityComment

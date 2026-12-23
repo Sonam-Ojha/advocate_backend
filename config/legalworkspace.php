@@ -190,11 +190,8 @@ return [
         'chambers' => (bool) env('FEATURE_CHAMBERS', true),
         'client_portal' => (bool) env('FEATURE_CLIENT_PORTAL', true),
         'documents' => (bool) env('FEATURE_DOCUMENTS', true),
-        // Advocate network and case referrals (Phase 13).
-        'network' => (bool) env('FEATURE_NETWORK', true),
         'ai_assistant' => (bool) env('FEATURE_AI_ASSISTANT', true),
         'subscriptions' => (bool) env('FEATURE_SUBSCRIPTIONS', true),
-        'court_tracker' => (bool) env('FEATURE_COURT_TRACKER', true),
         // Chat: direct, case and group conversations (Phase 14).
         'messaging' => (bool) env('FEATURE_MESSAGING', true),
         // Advocate community: posts, questions, comments (Phase 14).
@@ -445,64 +442,6 @@ return [
     ],
 
     /*
-    | Court tracking (Phase 12, contract in docs/COURT_TRACKER.md). There is
-    | no free official court data API open to a private product today, so
-    | court data is entered by hand and the live court room board is reported
-    | by advocates. A provider is only ever a service the owner is authorized
-    | to use: nothing here scrapes a court website or works around a CAPTCHA.
-    | The Super Admin enables providers and changes the board settings from
-    | the admin portal (court_data_providers, court_settings).
-    */
-    'courts' => [
-        // Court days and "today" on the board are calendar days in this timezone.
-        'timezone' => env('COURT_TIMEZONE', 'Asia/Kolkata'),
-        // Who may report to the court room board: all (every advocate, unless blocked) | approved (only approved advocates).
-        'reporting_mode' => env('COURT_REPORTING_MODE', 'all'),
-        // Tell an advocate when the court room is this many items (or fewer) before their matter.
-        'approaching_items' => (int) env('COURT_APPROACHING_ITEMS', 5),
-        // A board report older than this many minutes is shown as "may be out of date".
-        'stale_minutes' => (int) env('COURT_STALE_MINUTES', 30),
-        // Wait this long before the same case can be refreshed from a provider again.
-        'refresh_cooldown_seconds' => (int) env('COURT_REFRESH_COOLDOWN', 60),
-        'providers' => [
-            // A JSON API the owner has been given access to (see the contract document). Never enabled by default.
-            'authorized_api' => [
-                'base_url' => env('COURT_API_BASE_URL'),
-                'api_key' => env('COURT_API_KEY'),
-                'timeout' => (int) env('COURT_API_TIMEOUT', 15),
-            ],
-            'mock' => [],
-        ],
-        // Official public services an advocate can open or use by hand. Links only: never fetched by the server.
-        'official' => [
-            'cnr_search_url' => env('COURT_OFFICIAL_CNR_URL', 'https://services.ecourts.gov.in/ecourtindia_v6/'),
-            'high_court_url' => env('COURT_OFFICIAL_HC_URL', 'https://hcservices.ecourts.gov.in/hcservices/main.php'),
-            'cause_list_url' => env('COURT_OFFICIAL_CAUSE_LIST_URL', 'https://services.ecourts.gov.in/ecourtindia_v6/?p=cause_list/index'),
-            'sms_number' => env('COURT_OFFICIAL_SMS_NUMBER', '9766899899'),
-            'sms_prefix' => env('COURT_OFFICIAL_SMS_PREFIX', 'ECOURTS'),
-        ],
-    ],
-
-    /*
-    | Advocate network and case referrals (Phase 13, contract in
-    | docs/NETWORK_AND_FINANCE.md). Profiles are seen only by signed-in
-    | advocates and only once their owner lists them; a referral carries what
-    | its sender wrote and copies of the files the sender chose.
-    */
-    'network' => [
-        // Connection requests one advocate may send in a day.
-        'daily_requests' => (int) env('NETWORK_DAILY_REQUESTS', 30),
-        // Days before a rejected request may be sent again to the same advocate.
-        'rerequest_days' => (int) env('NETWORK_REREQUEST_DAYS', 30),
-        // Referrals one advocate may send in a day.
-        'daily_referrals' => (int) env('NETWORK_DAILY_REFERRALS', 20),
-        // Files per referral, and entries per list on a profile.
-        'referral_max_files' => (int) env('NETWORK_REFERRAL_MAX_FILES', 10),
-        'profile_max_items' => 12,
-        'photo_max_mb' => (int) env('NETWORK_PHOTO_MAX_MB', 2),
-    ],
-
-    /*
     | Messaging, groups and community (Phase 14, docs/MESSAGING_AND_COMMUNITY.md). Files are stored
     | privately and streamed after the membership check; real-time delivery uses Laravel Reverb.
     */
@@ -655,14 +594,12 @@ return [
         ],
     ],
     'community_admin' => [
-        // group D: legal library workflow, court master
-        // A bulk import preview (legal library JSON, court CSV) can be committed for this many minutes.
+        // group D: legal library workflow
+        // A bulk import preview (legal library JSON) can be committed for this many minutes.
         'import_preview_minutes' => (int) env('ADMIN_IMPORT_PREVIEW_MINUTES', 60),
         // India Code material may not be reproduced without written permission (docs/LEGAL_KNOWLEDGE_BASE.md). The import
         // preview refuses act text whose source is India Code until the owner has that permission and sets this to true.
         'india_code_text_permitted' => (bool) env('LEGAL_INDIA_CODE_TEXT_PERMITTED', false),
-        'courts_csv_max_rows' => (int) env('COURTS_CSV_MAX_ROWS', 2000),
-        'courts_csv_max_kb' => (int) env('COURTS_CSV_MAX_KB', 1024),
     ],
 
     /*

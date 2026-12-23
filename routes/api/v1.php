@@ -12,8 +12,6 @@ use App\Http\Controllers\Api\V1\Admin\AiUsageController;
 use App\Http\Controllers\Api\V1\Admin\BillingAdminController;
 use App\Http\Controllers\Api\V1\Admin\BillingPlanController;
 use App\Http\Controllers\Api\V1\Admin\BillingSubscriberController;
-use App\Http\Controllers\Api\V1\Admin\CourtAdminController;
-use App\Http\Controllers\Api\V1\Admin\CourtProviderController;
 use App\Http\Controllers\Api\V1\Admin\LegalLibraryAdminController;
 use App\Http\Controllers\Api\V1\Ai\AiAssistantController;
 use App\Http\Controllers\Api\V1\Ai\AiConversationController;
@@ -41,10 +39,6 @@ use App\Http\Controllers\Api\V1\ClientPortal\MyCaseController;
 use App\Http\Controllers\Api\V1\ClientPortal\MyDocumentController;
 use App\Http\Controllers\Api\V1\ClientPortal\MyHearingController;
 use App\Http\Controllers\Api\V1\Community\CommunityController;
-use App\Http\Controllers\Api\V1\Courts\CaseCourtController;
-use App\Http\Controllers\Api\V1\Courts\CauseListController;
-use App\Http\Controllers\Api\V1\Courts\CourtBoardController;
-use App\Http\Controllers\Api\V1\Courts\CourtDirectoryController;
 use App\Http\Controllers\Api\V1\Dashboard\DashboardController;
 use App\Http\Controllers\Api\V1\Documents\DocumentController;
 use App\Http\Controllers\Api\V1\Documents\DocumentFolderController;
@@ -52,10 +46,6 @@ use App\Http\Controllers\Api\V1\Documents\DocumentMetaController;
 use App\Http\Controllers\Api\V1\Documents\DocumentVersionController;
 use App\Http\Controllers\Api\V1\Hearings\HearingController;
 use App\Http\Controllers\Api\V1\Hearings\ReminderSettingsController;
-use App\Http\Controllers\Api\V1\Network\ConnectionController;
-use App\Http\Controllers\Api\V1\Network\DirectoryController;
-use App\Http\Controllers\Api\V1\Network\ProfileController as NetworkProfileController;
-use App\Http\Controllers\Api\V1\Network\ReferralController;
 use App\Http\Controllers\Api\V1\Practice\CaseController;
 use App\Http\Controllers\Api\V1\Practice\CaseNoteController;
 use App\Http\Controllers\Api\V1\Practice\CaseTimelineController;
@@ -261,39 +251,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('tasks/{task}/reopen', [TaskController::class, 'reopen'])->whereUuid('task')->name('tasks.reopen');
         Route::delete('tasks/{task}', [TaskController::class, 'destroy'])->whereUuid('task')->name('tasks.destroy');
 
-        // ── Court tracker (Phase 12, contract in docs/COURT_TRACKER.md) ──────
-        // Case court records and cause lists follow the case (PracticeAccess);
-        // the court directory and the live board are shared by all advocates.
-        Route::middleware('court.tracker')->group(function () {
-            Route::get('cases/{case}/court', [CaseCourtController::class, 'show'])->whereUuid('case')->name('cases.court.show');
-            Route::put('cases/{case}/court', [CaseCourtController::class, 'update'])->whereUuid('case')->name('cases.court.update');
-            Route::post('cases/{case}/court/refresh', [CaseCourtController::class, 'refresh'])
-                ->whereUuid('case')->middleware('throttle:court-refresh')->name('cases.court.refresh');
-            Route::post('cases/{case}/court/entries', [CaseCourtController::class, 'storeEntry'])->whereUuid('case')->name('cases.court.entries.store');
-            Route::patch('cases/{case}/court/entries/{entry}', [CaseCourtController::class, 'updateEntry'])
-                ->whereUuid(['case', 'entry'])->name('cases.court.entries.update');
-            Route::delete('cases/{case}/court/entries/{entry}', [CaseCourtController::class, 'destroyEntry'])
-                ->whereUuid(['case', 'entry'])->name('cases.court.entries.destroy');
-            Route::post('cases/{case}/cause-list', [CauseListController::class, 'store'])->whereUuid('case')->name('cases.cause-list.store');
-
-            Route::prefix('courts')->name('courts.')->group(function () {
-                Route::get('status', [CourtDirectoryController::class, 'status'])->name('status');
-                Route::get('/', [CourtDirectoryController::class, 'index'])->name('index');
-                Route::post('/', [CourtDirectoryController::class, 'store'])->middleware('throttle:court-directory')->name('store');
-                Route::post('{court}/courtrooms', [CourtDirectoryController::class, 'storeCourtroom'])
-                    ->whereUuid('court')->middleware('throttle:court-directory')->name('courtrooms.store');
-
-                Route::get('board', [CourtBoardController::class, 'index'])->name('board.index');
-                Route::get('board/{courtroom}', [CourtBoardController::class, 'show'])->whereUuid('courtroom')->name('board.show');
-                Route::post('board/{courtroom}/updates', [CourtBoardController::class, 'report'])
-                    ->whereUuid('courtroom')->middleware('throttle:court-report')->name('board.report');
-
-                Route::get('cause-list', [CauseListController::class, 'index'])->name('cause-list.index');
-                Route::patch('cause-list/{item}', [CauseListController::class, 'update'])->whereUuid('item')->name('cause-list.update');
-                Route::delete('cause-list/{item}', [CauseListController::class, 'destroy'])->whereUuid('item')->name('cause-list.destroy');
-            });
-        });
-
         // ── Chambers and junior advocates (Phase 08, contract in docs/CHAMBERS.md) ──
         // Practice endpoints above follow the X-Practice header (PracticeAccess);
         // chamber endpoints take the chamber in the URL (members only, else 404).
@@ -330,47 +287,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             Route::delete('invitations/{invitation}', [ChamberInvitationController::class, 'destroy'])
                 ->whereUuid('invitation')->name('invitations.destroy');
         });
-
-        // ── Advocate network and case referrals (Phase 13, contract in docs/NETWORK_AND_FINANCE.md) ──
-        // Account-level data (no practice): a profile is seen only when it is listed or the two
-        // advocates already have a connection or a referral (NetworkProfiles), and a referral only by
-        // its two parties (Referrals). Sending a referral from a case needs that case's permissions.
-        Route::middleware('feature:network')->group(function () {
-            Route::prefix('network')->name('network.')->group(function () {
-                Route::get('/', [DirectoryController::class, 'overview'])->name('overview');
-                Route::get('profile', [NetworkProfileController::class, 'show'])->name('profile.show');
-                Route::patch('profile', [NetworkProfileController::class, 'update'])->name('profile.update');
-                Route::post('profile/photo', [NetworkProfileController::class, 'storePhoto'])
-                    ->middleware('throttle:network-write')->name('profile.photo.store');
-                Route::delete('profile/photo', [NetworkProfileController::class, 'destroyPhoto'])->name('profile.photo.destroy');
-
-                Route::get('advocates', [DirectoryController::class, 'index'])->middleware('throttle:network-search')->name('advocates.index');
-                Route::get('advocates/{advocate}', [DirectoryController::class, 'show'])->whereUuid('advocate')->name('advocates.show');
-                Route::get('advocates/{advocate}/photo', [DirectoryController::class, 'photo'])->whereUuid('advocate')->name('advocates.photo');
-
-                Route::get('connections', [ConnectionController::class, 'index'])->name('connections.index');
-                Route::post('connections', [ConnectionController::class, 'store'])->middleware('throttle:network-write')->name('connections.store');
-                Route::post('connections/{connection}/accept', [ConnectionController::class, 'accept'])
-                    ->whereUuid('connection')->name('connections.accept');
-                Route::post('connections/{connection}/reject', [ConnectionController::class, 'reject'])
-                    ->whereUuid('connection')->name('connections.reject');
-                Route::delete('connections/{connection}', [ConnectionController::class, 'destroy'])
-                    ->whereUuid('connection')->name('connections.destroy');
-            });
-
-            Route::get('referrals', [ReferralController::class, 'index'])->name('referrals.index');
-            Route::post('referrals', [ReferralController::class, 'store'])->middleware('throttle:network-write')->name('referrals.store');
-            Route::prefix('referrals/{referral}')->whereUuid('referral')->name('referrals.')->group(function () {
-                Route::get('/', [ReferralController::class, 'show'])->name('show');
-                Route::post('accept', [ReferralController::class, 'accept'])->name('accept');
-                Route::post('reject', [ReferralController::class, 'reject'])->name('reject');
-                Route::post('withdraw', [ReferralController::class, 'withdraw'])->name('withdraw');
-                Route::post('complete', [ReferralController::class, 'complete'])->name('complete');
-                Route::post('files', [ReferralController::class, 'storeFile'])->middleware('throttle:network-write')->name('files.store');
-                Route::delete('files/{file}', [ReferralController::class, 'destroyFile'])->whereUuid('file')->name('files.destroy');
-                Route::get('files/{file}', [ReferralController::class, 'file'])->whereUuid('file')->name('files.show');
-            });
-        });
     });
 
     // ── AI assistant (Phase 09, docs/AI_INTEGRATION.md) ──────────────────
@@ -392,29 +308,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             ->whereUuid('conversation')->middleware('throttle:ai-chat')->name('conversations.messages.store');
         Route::get('library', [LegalLibraryController::class, 'index'])->name('library.index');
         Route::get('library/{source}', [LegalLibraryController::class, 'show'])->whereUuid('source')->name('library.show');
-    });
-
-    // ── Super Admin: court data providers, directory, board reporters (Phase 12) ──
-    // Counts and account-level data only: never a case or anything from a practice.
-    Route::middleware(['admin:courts', 'throttle:admin-api'])->prefix('admin/courts')->name('admin.courts.')->group(function () {
-        Route::get('overview', [CourtAdminController::class, 'overview'])->name('overview');
-        Route::get('providers', [CourtProviderController::class, 'index'])->name('providers.index');
-        Route::patch('providers/{provider}', [CourtProviderController::class, 'update'])
-            ->where('provider', '[a-z_]+')->middleware('admin.reauth')->name('providers.update');
-        Route::post('providers/{provider}/test', [CourtProviderController::class, 'test'])
-            ->where('provider', '[a-z_]+')->middleware('throttle:court-test')->name('providers.test');
-        Route::get('settings', [CourtAdminController::class, 'settings'])->name('settings.show');
-        Route::patch('settings', [CourtAdminController::class, 'updateSettings'])->name('settings.update');
-        Route::get('directory', [CourtAdminController::class, 'courts'])->name('directory.index');
-        Route::post('directory', [CourtAdminController::class, 'storeCourt'])->middleware('admin:courts.create')->name('directory.store');
-        Route::patch('directory/{court}', [CourtAdminController::class, 'updateCourt'])->whereUuid('court')->name('directory.update');
-        Route::post('directory/{court}/courtrooms', [CourtAdminController::class, 'storeCourtroom'])->whereUuid('court')->middleware('admin:courts.create')->name('courtrooms.store');
-        Route::patch('courtrooms/{courtroom}', [CourtAdminController::class, 'updateCourtroom'])->whereUuid('courtroom')->name('courtrooms.update');
-        Route::get('reporters', [CourtAdminController::class, 'reporters'])->name('reporters.index');
-        Route::put('reporters/{user}', [CourtAdminController::class, 'decideReporter'])->whereUuid('user')->name('reporters.decide');
-        Route::delete('reporters/{user}', [CourtAdminController::class, 'clearReporter'])->whereUuid('user')->name('reporters.clear');
-        Route::get('updates', [CourtAdminController::class, 'updates'])->name('updates.index');
-        Route::delete('updates/{update}', [CourtAdminController::class, 'destroyUpdate'])->whereUuid('update')->name('updates.destroy');
     });
 
     // ── Super Admin: AI providers, settings and usage (Phase 09) ─────────

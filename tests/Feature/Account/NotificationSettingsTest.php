@@ -6,6 +6,7 @@ use App\Enums\PlatformRole;
 use App\Models\NotificationDelivery;
 use App\Models\PushToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AuthTestHelpers;
 use Tests\Support\PracticeTestHelpers;
 use Tests\TestCase;
@@ -25,9 +26,9 @@ class NotificationSettingsTest extends TestCase
         $advocate = $this->practiceOwner();
         $data = $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/account/notification-preferences')->assertOk()->json('data.categories');
 
-        // Phase 08 added chamber updates for advocates, Phase 13 network updates, Phase 14 messages and community,
-        // Phase 16 account updates (verification, support replies, access changes).
-        $this->assertSame(['hearing_reminders', 'chamber_updates', 'subscription', 'court_updates', 'network_updates', 'messages', 'community', 'account_updates'], array_column($data, 'key'));
+        // Phase 08 added chamber updates for advocates, Phase 14 messages and community,
+        // Phase 16 account updates (verification, support replies, access changes). Network updates are retired.
+        $this->assertSame(['hearing_reminders', 'chamber_updates', 'subscription', 'messages', 'community', 'account_updates'], array_column($data, 'key'));
         $channels = collect($data[0]['channels'])->keyBy('channel');
         $this->assertSame(['enabled' => true, 'available' => true, 'locked' => true], collect($channels['in_app'])->except('channel')->all());
         $this->assertSame(['enabled' => true, 'available' => true, 'locked' => false], collect($channels['email'])->except('channel')->all());
@@ -38,7 +39,7 @@ class NotificationSettingsTest extends TestCase
         $this->withHeaders($this->bearer($client))->getJson('/api/v1/account/notification-preferences')->assertOk()
             ->assertJsonPath('data.categories.0.key', 'hearing_reminders')
             ->assertJsonPath('data.categories.1.key', 'hearing_updates')
-            // Phase 14: clients get chat message alerts; the community and the advocate network are for advocates.
+            // Phase 14: clients get chat message alerts; the community is for advocates.
             ->assertJsonPath('data.categories.2.key', 'messages')
             // Phase 16: support replies and account matters from the platform team.
             ->assertJsonPath('data.categories.3.key', 'account_updates')
@@ -89,6 +90,35 @@ class NotificationSettingsTest extends TestCase
             ->assertJsonPath('data.items.0.title', 'सुनवाई रद्द: Case 1')
             ->assertJsonMissingPath('data.items.0.params')
             ->assertJsonMissingPath('data.items.0.dedupe_key');
+    }
+
+    /** Categories of removed features (the advocate network, client fees) stay in the enum so stored rows still load. */
+    #[DataProvider('retiredCategories')]
+    public function test_stored_categories_of_removed_features_still_load(string $category, string $kind): void
+    {
+        $advocate = $this->practiceOwner();
+        $advocate->notificationPreferences()->create(['category' => $category, 'channel' => 'email', 'enabled' => false]);
+        NotificationDelivery::query()->create([
+            'user_id' => $advocate->id, 'category' => $category, 'kind' => $kind,
+            'params' => ['name' => 'Asha'], 'channel' => 'in_app', 'provider' => 'database', 'status' => 'sent', 'dedupe_key' => "test:{$category}",
+        ]);
+        $headers = $this->bearer($advocate);
+
+        $keys = array_column($this->withHeaders($headers)->getJson('/api/v1/account/notification-preferences')->assertOk()->json('data.categories'), 'key');
+        $this->assertNotContains($category, $keys);
+        // The old delivery is listed with the generic title (its translation is gone).
+        $this->withHeaders($headers)->getJson('/api/v1/account/notification-deliveries')->assertOk()
+            ->assertJsonPath('data.items.0.category', $category)
+            ->assertJsonPath('data.items.0.title', __('notifications.fallback.title'));
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function retiredCategories(): array
+    {
+        return [
+            'advocate network' => ['network_updates', 'network.connection_request'],
+            'client fees' => ['fee_updates', 'fees.reminder'],
+        ];
     }
 
     public function test_push_tokens_are_registered_moved_and_removed_without_being_returned(): void

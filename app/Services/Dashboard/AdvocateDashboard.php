@@ -11,9 +11,7 @@ use App\Enums\Permission;
 use App\Enums\TaskPriority;
 use App\Enums\TaskStatus;
 use App\Models\AiConversation;
-use App\Models\CauseListItem;
 use App\Models\Client;
-use App\Models\CourtroomUpdate;
 use App\Models\Document;
 use App\Models\Hearing;
 use App\Models\LegalCase;
@@ -23,11 +21,6 @@ use App\Models\User;
 use App\Services\Ai\AiChat;
 use App\Services\Chambers\ChamberDashboard;
 use App\Services\Chambers\ChamberInvitations;
-use App\Services\Courts\CauseList;
-use App\Services\Courts\CourtBoard;
-use App\Services\Courts\CourtPayloads;
-use App\Services\Courts\CourtReporters;
-use App\Services\Courts\CourtSettings;
 use App\Services\Documents\DocumentAccess;
 use App\Services\Features\FeatureGate;
 use App\Services\Hearings\HearingAccess;
@@ -47,9 +40,7 @@ use Illuminate\Support\Carbon;
  * the hearings table) and tasks since Phase 07; chambers (invitations,
  * memberships, workload of the selected chamber) since Phase 08; Legal AI
  * (assistant availability, usage today, recent conversations) since Phase 09.
- * The court tracker (today's cause list entries of the practice against the
- * live court room board) is real data since Phase 12. Fees stay "unavailable"
- * until that module exists.
+ * Fees stay "unavailable" until that module exists.
  */
 class AdvocateDashboard extends DashboardBuilder
 {
@@ -63,11 +54,6 @@ class AdvocateDashboard extends DashboardBuilder
         private readonly TaskAccess $tasks,
         private readonly ChamberInvitations $chamberInvitations,
         private readonly ChamberDashboard $chamberDashboard,
-        private readonly CourtSettings $courtSettings,
-        private readonly CourtBoard $courtBoard,
-        private readonly CauseList $causeList,
-        private readonly CourtReporters $courtReporters,
-        private readonly CourtPayloads $courtPayloads,
         private readonly Preferences $preferences,
     ) {}
 
@@ -93,7 +79,6 @@ class AdvocateDashboard extends DashboardBuilder
                 'clients' => $context ? $this->clients($context) : $this->unavailable(DashboardModule::Clients),
                 'documents' => $context ? $this->documents($context) : $this->unavailable(DashboardModule::Documents),
                 'chambers' => $this->chambers($user, $context),
-                'court_tracker' => $this->courtTracker($user, $context),
                 'legal_ai' => $this->legalAi($user),
                 'messages' => $this->messages($user),
                 'notifications' => $this->notifications($user, $request),
@@ -139,35 +124,6 @@ class AdvocateDashboard extends DashboardBuilder
                 'next_hearing_date' => $case->next_hearing_date?->toDateString(),
                 'clients' => $case->clients->pluck('name')->values()->all(),
             ])->all(),
-        ]);
-    }
-
-    /**
-     * Court tracker (Phase 12): the practice's matters on today's cause
-     * lists with the state of their court rooms on the live board, and how
-     * many court rooms have a report today. Unavailable when the feature is
-     * off or the advocate has no practice.
-     *
-     * @return array<string, mixed>
-     */
-    private function courtTracker(User $user, ?PracticeContext $context): array
-    {
-        if ($context === null || ! $this->courtSettings->enabled($user)) {
-            return $this->unavailable(DashboardModule::CourtTracker);
-        }
-        $today = $this->courtSettings->todayString();
-        $base = fn () => $this->causeList->items($context)->whereDate('cause_list_items.list_date', $today);
-        $items = $base()->with(['legalCase', 'courtroom.court', 'author'])
-            ->orderBy('cause_list_items.item_number')->orderBy('cause_list_items.id')
-            ->limit(self::LIST_LIMIT)->get();
-        $current = $this->courtBoard->currentFor($items->pluck('courtroom_id')->unique()->values()->all(), $today);
-
-        return $this->ready([
-            'date' => $today,
-            'listed_today' => $base()->count(),
-            'rooms_reporting_today' => CourtroomUpdate::query()->whereDate('board_date', $today)->distinct()->count('courtroom_id'),
-            'reporting_state' => $this->courtReporters->state($user),
-            'items' => $items->map(fn (CauseListItem $item) => $this->courtPayloads->causeItem($item, $current->get($item->courtroom_id), withPosition: true))->all(),
         ]);
     }
 

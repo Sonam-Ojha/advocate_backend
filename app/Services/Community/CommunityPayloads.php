@@ -14,8 +14,8 @@ use App\Services\Messaging\ChatPayloads;
 use Illuminate\Support\Collection;
 
 /**
- * API shapes of the community (Phase 14). Authors are shown by name, headline and verified badge
- * (from the platform's verification, as in the Phase 13 network); never a phone or email.
+ * API shapes of the community (Phase 14). Authors are shown by name and verified badge
+ * (from the platform's verification); never a phone or email.
  */
 class CommunityPayloads
 {
@@ -113,12 +113,9 @@ class CommunityPayloads
         if ($user === null) {
             return null;
         }
-        $user->loadMissing(['roles', 'networkProfile', 'advocateProfile']);
-        $profile = $user->networkProfile;
+        $user->loadMissing(['roles', 'advocateProfile']);
 
         return $this->chat->person($user) + [
-            'headline' => $profile?->headline,
-            'city' => $profile?->city,
             'verified' => $user->advocateProfile?->verification_status?->value === 'verified',
         ];
     }

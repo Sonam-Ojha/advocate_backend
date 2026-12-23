@@ -14,12 +14,9 @@ enum UsageFeature: string
     case Documents = 'documents';
     case AiAssistant = 'ai_assistant';
     case LegalKnowledge = 'legal_knowledge';
-    case CourtTracker = 'court_tracker';
     case Chat = 'chat';
     case Groups = 'groups';
     case Community = 'community';
-    case Network = 'network';
-    case CaseReferrals = 'case_referrals';
     case Search = 'search';
 
     /** @return list<string> */

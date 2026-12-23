@@ -130,17 +130,6 @@ class AppServiceProvider extends ServiceProvider
         // AI chat turns (Phase 09), per user; usage limits are separate (AiUsage).
         RateLimiter::for('ai-chat', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('ai-chat'))->by('ai-chat:'.($request->user()?->id ?: $request->ip())));
 
-        // Court tracker (Phase 12): board reports, new courts and rooms, provider refreshes and connection tests, per user.
-        RateLimiter::for('court-report', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('court-report'))->by('court-report:'.($request->user()?->id ?: $request->ip())));
-        RateLimiter::for('court-directory', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('court-directory'))->by('court-directory:'.($request->user()?->id ?: $request->ip())));
-        RateLimiter::for('court-refresh', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('court-refresh'))->by('court-refresh:'.($request->user()?->id ?: $request->ip())));
-        RateLimiter::for('court-test', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('court-test'))->by('court-test:'.($request->user()?->id ?: $request->ip())));
-
-        // Advocate network (Phase 13), per user. The daily limits on connection
-        // requests and referrals are separate (config legalworkspace.network).
-        RateLimiter::for('network-search', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('network-search'))->by('network-search:'.($request->user()?->id ?: $request->ip())));
-        RateLimiter::for('network-write', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('network-write'))->by('network-write:'.($request->user()?->id ?: $request->ip())));
-
         // Phase 14: messaging, groups and community (per account).
         RateLimiter::for('chat-send', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('chat-send'))->by('chat-send:'.($request->user()?->id ?: $request->ip())));
         RateLimiter::for('chat-typing', fn (Request $request) => Limit::perMinute(RateLimits::perMinute('chat-typing'))->by('chat-typing:'.($request->user()?->id ?: $request->ip())));

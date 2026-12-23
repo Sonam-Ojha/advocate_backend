@@ -24,8 +24,6 @@ final class FeatureRouteMap
     private const PREFIXES = [
         'api.v1.cases.' => UsageFeature::Cases,
         'api.v1.my.cases.' => UsageFeature::Cases,
-        'api.v1.cases.court.' => UsageFeature::CourtTracker,
-        'api.v1.cases.cause-list' => UsageFeature::CourtTracker,
         'api.v1.cases.hearings.' => UsageFeature::Hearings,
         'api.v1.cases.documents.' => UsageFeature::Documents,
         'api.v1.cases.document-folders.' => UsageFeature::Documents,
@@ -39,12 +37,9 @@ final class FeatureRouteMap
         'api.v1.my.documents.' => UsageFeature::Documents,
         'api.v1.ai.conversations.' => UsageFeature::AiAssistant,
         'api.v1.ai.library.' => UsageFeature::LegalKnowledge,
-        'api.v1.courts.' => UsageFeature::CourtTracker,
         'api.v1.chat.' => UsageFeature::Chat,
         'api.v1.chat.groups.' => UsageFeature::Groups,
         'api.v1.community.' => UsageFeature::Community,
-        'api.v1.network.' => UsageFeature::Network,
-        'api.v1.referrals.' => UsageFeature::CaseReferrals,
         'api.v1.search' => UsageFeature::Search,
     ];
 

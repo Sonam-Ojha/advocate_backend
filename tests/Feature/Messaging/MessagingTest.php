@@ -14,10 +14,10 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\Support\AuthTestHelpers;
+use Tests\Support\ChamberTestHelpers;
 use Tests\Support\DocumentTestHelpers;
 use Tests\Support\HearingTestHelpers;
 use Tests\Support\MessagingTestHelpers;
-use Tests\Support\NetworkFinanceTestHelpers;
 use Tests\Support\PracticeTestHelpers;
 use Tests\TestCase;
 
@@ -27,7 +27,7 @@ use Tests\TestCase;
  */
 class MessagingTest extends TestCase
 {
-    use AuthTestHelpers, DocumentTestHelpers, HearingTestHelpers, MessagingTestHelpers, NetworkFinanceTestHelpers, PracticeTestHelpers, RefreshDatabase;
+    use AuthTestHelpers, ChamberTestHelpers, DocumentTestHelpers, HearingTestHelpers, MessagingTestHelpers, PracticeTestHelpers, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -64,17 +64,16 @@ class MessagingTest extends TestCase
         $this->withHeaders($this->bearer($clientUser))->postJson('/api/v1/chat/conversations/direct', ['user' => $otherClient->uuid])->assertForbidden();
     }
 
-    public function test_advocates_need_a_connection_or_a_shared_chamber(): void
+    public function test_advocates_need_a_shared_chamber(): void
     {
         $a = $this->practiceOwner();
         $b = $this->practiceOwner();
         $this->withHeaders($this->bearer($a))->postJson('/api/v1/chat/conversations/direct', ['user' => $b->uuid])->assertForbidden();
 
-        $this->listProfile($b);
-        $this->connect($a, $b);
+        $this->joinChamber($this->chamberOf($a), user: $b);
         $this->directWith($a, $b);
         $this->withHeaders($this->bearer($a))->getJson('/api/v1/chat/contacts')->assertOk()
-            ->assertJsonPath('data.items.0.uuid', $b->uuid)->assertJsonPath('data.items.0.relation', 'connection');
+            ->assertJsonPath('data.items.0.uuid', $b->uuid)->assertJsonPath('data.items.0.relation', 'chamber');
     }
 
     public function test_sending_twice_with_the_same_client_message_id_creates_one_message(): void

@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * A legal matter (table `cases`; "Case" is a reserved word in PHP).
@@ -126,24 +125,6 @@ class LegalCase extends Model
     public function hearings(): HasMany
     {
         return $this->hasMany(Hearing::class, 'case_id');
-    }
-
-    /** Phase 12: what the court says about the case. @return HasOne<CourtCaseTracking, $this> */
-    public function courtTracking(): HasOne
-    {
-        return $this->hasOne(CourtCaseTracking::class, 'case_id');
-    }
-
-    /** Phase 12: hearing history and orders from the court record. @return HasMany<CourtCaseEntry, $this> */
-    public function courtEntries(): HasMany
-    {
-        return $this->hasMany(CourtCaseEntry::class, 'case_id');
-    }
-
-    /** Phase 12. @return HasMany<CauseListItem, $this> */
-    public function causeListItems(): HasMany
-    {
-        return $this->hasMany(CauseListItem::class, 'case_id');
     }
 
     /** Phase 07. @return HasMany<Task, $this> */

@@ -3,7 +3,6 @@
 namespace App\Services\Search;
 
 use App\Services\Preferences\Capabilities;
-use App\Services\Search\Providers\AdvocateSearch;
 use App\Services\Search\Providers\CaseSearch;
 use App\Services\Search\Providers\ChatSearch;
 use App\Services\Search\Providers\ClientSearch;
@@ -13,7 +12,6 @@ use App\Services\Search\Providers\HearingSearch;
 use App\Services\Search\Providers\LibrarySearch;
 use App\Services\Search\Providers\NoteSearch;
 use App\Services\Search\Providers\PostSearch;
-use App\Services\Search\Providers\ReferralSearch;
 use App\Services\Search\Providers\TaskSearch;
 use App\Support\Api\Paginated;
 use Illuminate\Database\Eloquent\Collection;
@@ -29,7 +27,7 @@ class UniversalSearch
     /** Provider classes in display order. */
     public const PROVIDERS = [
         CaseSearch::class, ClientSearch::class, HearingSearch::class, TaskSearch::class, DocumentSearch::class,
-        NoteSearch::class, AdvocateSearch::class, ReferralSearch::class, ChatSearch::class, GroupSearch::class,
+        NoteSearch::class, ChatSearch::class, GroupSearch::class,
         PostSearch::class, LibrarySearch::class,
     ];
 

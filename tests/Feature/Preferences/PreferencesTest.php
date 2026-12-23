@@ -238,13 +238,12 @@ class PreferencesTest extends TestCase
     {
         config([
             'legalworkspace.features.messaging' => false,
-            'legalworkspace.features.court_tracker' => false,
             'legalworkspace.features.chambers' => false,
         ]);
         $headers = $this->bearer($this->practiceOwner());
 
         $widgets = $this->widgets($headers);
-        foreach (['unread_messages' => 'messaging', 'court_tracker' => 'court_tracker', 'chambers' => 'chambers'] as $key => $module) {
+        foreach (['unread_messages' => 'messaging', 'chambers' => 'chambers'] as $key => $module) {
             $this->assertSame(['available' => false, 'module' => $module, 'reason' => 'feature_off'],
                 array_intersect_key($widgets[$key], array_flip(['available', 'module', 'reason'])), $key);
         }

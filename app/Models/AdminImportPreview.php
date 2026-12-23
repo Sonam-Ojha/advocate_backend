@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A parsed bulk import that waits for its commit (Phase 16: legal library JSON, court CSV). Nothing is written to the
+ * A parsed bulk import that waits for its commit (Phase 16: legal library JSON). Nothing is written to the
  * module's tables until the admin who made the preview commits it, before it expires.
  */
 class AdminImportPreview extends Model
@@ -15,8 +15,6 @@ class AdminImportPreview extends Model
     use HasUuids;
 
     public const KIND_LEGAL_LIBRARY = 'legal_library';
-
-    public const KIND_COURTS = 'courts';
 
     /** @return array<int, string> */
     public function uniqueIds(): array

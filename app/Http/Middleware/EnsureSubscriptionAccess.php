@@ -44,8 +44,6 @@ class EnsureSubscriptionAccess
     /** Writes that stay possible in read-only mode: they only end the advocate's own membership or decline an invitation. */
     private const READ_ONLY_ALLOWED = [
         'chambers.leave', 'chamber-invitations.reject',
-        // Phase 13: declining or ending something that involves another advocate must never wait for a payment.
-        'network.connections.reject', 'network.connections.destroy', 'referrals.reject', 'referrals.withdraw',
         // Phase 14: reading, privacy and safety in chat never wait for a payment.
         'chat.conversations.read', 'chat.conversations.delivered', 'chat.conversations.typing', 'chat.conversations.settings',
         'chat.heartbeat', 'chat.settings.update', 'chat.blocks.store', 'chat.blocks.destroy', 'chat.groups.leave',
@@ -58,25 +56,11 @@ class EnsureSubscriptionAccess
         'ai.conversations.messages.store' => PlanFeature::AiAssistant,
         'chambers.store' => PlanFeature::Chambers,
         'chambers.invitations.store' => PlanFeature::Chambers,
-        // Phase 13. Editing one's own network profile and answering "no" need no feature.
-        'network.connections.store' => PlanFeature::Networking,
-        'network.connections.accept' => PlanFeature::Networking,
-        // Phase 17 D3: case referrals are their own feature, on top of networking.
-        'referrals.store' => [PlanFeature::Networking, PlanFeature::CaseReferrals],
-        'referrals.accept' => [PlanFeature::Networking, PlanFeature::CaseReferrals],
-        'referrals.complete' => [PlanFeature::Networking, PlanFeature::CaseReferrals],
-        'referrals.files.store' => [PlanFeature::Networking, PlanFeature::CaseReferrals],
         // Phase 14: one-to-one and case chat are in every plan; creating groups and posting in the community are not.
         // Phase 17 D3: creating a group is the `groups` feature.
         'chat.groups.store' => PlanFeature::Groups,
         'community.posts.store' => PlanFeature::Community,
         'community.posts.comments.store' => PlanFeature::Community,
-    ];
-
-    /** Route name prefix → premium feature every write under it needs (Phase 13; Phase 17: court tracker). */
-    private const FEATURE_PREFIXES = [
-        'courts.' => PlanFeature::CourtTracker,
-        'cases.court.' => PlanFeature::CourtTracker,
     ];
 
     /**
@@ -96,7 +80,6 @@ class EnsureSubscriptionAccess
         'clients.restore' => PlanLimit::Clients,
         // Phase 17 D3.
         'chat.groups.store' => PlanLimit::Groups,
-        'referrals.store' => PlanLimit::CaseReferralsMonthly,
     ];
 
     /** Phase 17 D3: uploads counted against `storage_mb` (document versions). */
@@ -216,9 +199,6 @@ class EnsureSubscriptionAccess
     private function featuresFor(Request $request, string $route): array
     {
         $feature = self::FEATURES[$route] ?? null;
-        foreach (self::FEATURE_PREFIXES as $prefix => $prefixFeature) {
-            $feature ??= str_starts_with($route, $prefix) ? $prefixFeature : null;
-        }
         if ($feature === null) {
             return [];
         }

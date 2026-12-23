@@ -12,7 +12,6 @@ use Tests\Support\ChamberTestHelpers;
 use Tests\Support\DocumentTestHelpers;
 use Tests\Support\HearingTestHelpers;
 use Tests\Support\MessagingTestHelpers;
-use Tests\Support\NetworkFinanceTestHelpers;
 use Tests\Support\PracticeTestHelpers;
 use Tests\TestCase;
 
@@ -22,7 +21,7 @@ use Tests\TestCase;
  */
 class GroupTest extends TestCase
 {
-    use AuthTestHelpers, ChamberTestHelpers, DocumentTestHelpers, HearingTestHelpers, MessagingTestHelpers, NetworkFinanceTestHelpers, PracticeTestHelpers, RefreshDatabase;
+    use AuthTestHelpers, ChamberTestHelpers, DocumentTestHelpers, HearingTestHelpers, MessagingTestHelpers, PracticeTestHelpers, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -78,10 +77,8 @@ class GroupTest extends TestCase
     public function test_invitations_need_a_relationship_and_can_be_declined(): void
     {
         $owner = $this->practiceOwner();
-        $friend = $this->practiceOwner();
+        $friend = $this->joinChamber($this->chamberOf($owner));
         $unknown = $this->practiceOwner();
-        $this->listProfile($friend);
-        $this->connect($owner, $friend);
         $group = $this->group($owner, ['visibility' => 'private']);
 
         $this->withHeaders($this->bearer($owner))->postJson("/api/v1/chat/groups/{$group}/members", ['users' => [$unknown->uuid]])
