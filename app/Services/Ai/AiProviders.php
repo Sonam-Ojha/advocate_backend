@@ -71,6 +71,20 @@ class AiProviders
     /** Saved platform settings, or an unsaved row built from config. */
     public function platform(): AiSetting
     {
+        // Read once per web request (a queue worker's request lives as long as the worker, so it never memoizes).
+        $request = app()->bound('request') && (! app()->runningInConsole() || app()->runningUnitTests()) ? app('request') : null;
+        $memo = $request?->attributes->get(AiSetting::MEMO);
+        if ($memo instanceof AiSetting) {
+            return $memo;
+        }
+        $row = $this->loadPlatform();
+        $request?->attributes->set(AiSetting::MEMO, $row);
+
+        return $row;
+    }
+
+    private function loadPlatform(): AiSetting
+    {
         return AiSetting::query()->first() ?? new AiSetting([
             'default_provider' => config('legalworkspace.ai.driver'),
             'fallback_providers' => (array) config('legalworkspace.ai.fallback_providers'),

@@ -3,7 +3,6 @@
 namespace Tests\Feature\Phase19\System;
 
 use App\Enums\BackupStatus;
-use App\Models\AdminAuditLog;
 use App\Models\BackupRun;
 use App\Services\System\Backups;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -73,41 +72,6 @@ class SystemBackupTest extends TestCase
         Storage::disk('backups')->put($run->path, 'tampered');
         $this->assertSame('checksum_mismatch', app(Backups::class)->verify($run->refresh()));
         $this->artisan('legalworkspace:backup-verify', ['backup' => $run->uuid])->assertFailed();
-    }
-
-    public function test_back_up_now_needs_reauth_never_returns_a_path_and_is_audited(): void
-    {
-        $admin = $this->systemAdmin();
-        $this->asAdmin($admin, reauth: false)->postJson('/api/v1/admin/system/backups')->assertForbidden()->assertJsonPath('code', 'reauth_required');
-        $this->assertSame(0, BackupRun::query()->count());
-
-        $response = $this->asAdmin($admin)->postJson('/api/v1/admin/system/backups', ['reason' => 'Before the upgrade'])->assertStatus(202)
-            ->assertJsonPath('data.status', 'succeeded')->assertJsonPath('data.type', 'database')->assertJsonPath('data.trigger', 'manual')
-            ->assertJsonPath('data.triggered_by.uuid', $admin->uuid);
-        $this->assertArrayNotHasKey('path', $response->json('data'));
-        $this->assertArrayNotHasKey('disk', $response->json('data'));
-        $run = BackupRun::query()->sole();
-        $this->assertStringNotContainsString($run->path, $response->getContent());
-        $this->assertSame('Before the upgrade', AdminAuditLog::query()->where('action', 'system.backup.requested')->sole()->reason);
-
-        $list = $this->asAdmin($admin)->getJson('/api/v1/admin/system/backups')->assertOk()
-            ->assertJsonPath('data.pagination.total', 1)->assertJsonPath('data.last_success.uuid', $run->uuid)
-            ->assertJsonPath('data.in_progress', false)->assertJsonPath('data.settings.retention_days', 14);
-        $this->assertStringNotContainsString($run->path, $list->getContent());
-
-        $this->asAdmin($admin)->postJson("/api/v1/admin/system/backups/{$run->uuid}/verify")->assertOk()->assertJsonPath('data.verify_result', 'ok');
-
-        // Only one backup at a time.
-        BackupRun::query()->create(['status' => BackupStatus::Running, 'type' => 'database', 'trigger' => 'schedule', 'disk' => 'backups']);
-        $this->asAdmin($admin)->postJson('/api/v1/admin/system/backups')->assertStatus(409)->assertJsonPath('code', 'backup_in_progress');
-
-        // No download, no restore route exists.
-        $this->asAdmin($admin)->getJson("/api/v1/admin/system/backups/{$run->uuid}")->assertNotFound();
-        $this->asAdmin($admin)->getJson("/api/v1/admin/system/backups/{$run->uuid}/download")->assertNotFound();
-        $this->asAdmin($admin)->postJson("/api/v1/admin/system/backups/{$run->uuid}/restore")->assertNotFound();
-
-        $viewer = $this->adminWith(['system.view']);
-        $this->asAdmin($viewer)->postJson('/api/v1/admin/system/backups')->assertForbidden();
     }
 
     public function test_retention_removes_old_files_and_keeps_every_row(): void

@@ -53,7 +53,6 @@ class AdminAccessTest extends TestCase
         $support = $this->adminWith('support_admin');
         $this->asAdmin($support)->getJson('/api/v1/admin/roles')
             ->assertForbidden()->assertJsonPath('code', 'permission_denied')->assertJsonPath('meta.permission', 'roles.view');
-        $this->asAdmin($support)->getJson('/api/v1/admin/system/settings/rate_limits')->assertForbidden();
     }
 
     public function test_an_advocate_admin_needs_the_admin_sign_in_and_never_gets_admin_through_a_token(): void

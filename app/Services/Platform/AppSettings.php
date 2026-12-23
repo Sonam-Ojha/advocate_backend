@@ -25,8 +25,8 @@ use Throwable;
  *
  * Phase 19 (docs/PHASE_19_PLAN.md D5, D6; docs/SYSTEM_OPERATIONS.md): an `int` type with bounds and the system groups
  * `rate_limits` (App\Support\RateLimits), `uploads` (App\Support\UploadLimits), `security` (thresholds read by the security
- * alerts) and `backups`. They are edited only through `admin/system/settings/{group}` (module `system`), never through the Phase 18
- * `admin/app-settings` endpoint, which accepts GROUPS only.
+ * alerts) and `backups`. They are changed through update() (the `admin/system/settings/{group}` endpoint was removed because no client used it),
+ * never through the Phase 18 `admin/app-settings` endpoint, which accepts GROUPS only.
  */
 class AppSettings
 {

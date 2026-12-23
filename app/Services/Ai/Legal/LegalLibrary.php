@@ -28,9 +28,11 @@ class LegalLibrary
      */
     public function counts(): array
     {
-        $imported = fn (string $kind) => LegalSource::query()->published()->where('kind', $kind)->where('text_status', LegalSource::TEXT_IMPORTED)->count();
+        $byKind = LegalSource::query()->published()->where('text_status', LegalSource::TEXT_IMPORTED)
+            ->whereIn('kind', [LegalSource::KIND_ACT, LegalSource::KIND_JUDGMENT])
+            ->selectRaw('kind, COUNT(*) AS aggregate')->groupBy('kind')->pluck('aggregate', 'kind');
 
-        return ['acts' => $imported(LegalSource::KIND_ACT), 'judgments' => $imported(LegalSource::KIND_JUDGMENT)];
+        return ['acts' => (int) ($byKind[LegalSource::KIND_ACT] ?? 0), 'judgments' => (int) ($byKind[LegalSource::KIND_JUDGMENT] ?? 0)];
     }
 
     /**

@@ -6,11 +6,9 @@ use App\Enums\PostKind;
 use App\Http\Controllers\Controller;
 use App\Models\CommunityCategory;
 use App\Models\CommunityComment;
-use App\Models\CommunityFollow;
 use App\Models\CommunityLike;
 use App\Models\CommunityPost;
 use App\Models\CommunityPostAttachment;
-use App\Models\User;
 use App\Rules\ChatFile;
 use App\Services\Community\Community;
 use App\Services\Community\CommunityPayloads;
@@ -191,15 +189,6 @@ class CommunityController extends Controller
         $this->community->follow($me, $this->community->advocate($advocate), $request->isMethod('post'));
 
         return ApiResponse::success($this->payloads->advocate($this->community->advocate($advocate), $me));
-    }
-
-    public function following(Request $request): JsonResponse
-    {
-        $me = $request->user();
-        $ids = CommunityFollow::query()->where('follower_id', $me->id)->pluck('followed_id');
-        $users = User::query()->whereIn('id', $ids)->where('status', 'active')->orderBy('name')->get();
-
-        return ApiResponse::success(['items' => $users->map(fn ($u) => $this->payloads->author($u))->values()]);
     }
 
     public function attachment(Request $request, string $file): StreamedResponse

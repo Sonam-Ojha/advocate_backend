@@ -479,7 +479,6 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('/', [CommunityController::class, 'overview'])->name('overview');
         Route::get('posts', [CommunityController::class, 'index'])->name('posts.index');
         Route::post('posts', [CommunityController::class, 'store'])->middleware('throttle:community-write')->name('posts.store');
-        Route::get('following', [CommunityController::class, 'following'])->name('following');
         Route::get('files/{file}', [CommunityController::class, 'attachment'])->whereUuid('file')->name('files.show');
         Route::prefix('posts/{post}')->whereUuid('post')->name('posts.')->group(function () {
             Route::get('/', [CommunityController::class, 'show'])->name('show');

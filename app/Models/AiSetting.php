@@ -16,6 +16,21 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class AiSetting extends Model
 {
+    /** Request attribute where AiProviders::platform() keeps the row for the rest of the request. */
+    public const MEMO = 'legalworkspace.ai_platform_settings';
+
+    /** Any save or delete makes the next read fresh. */
+    protected static function booted(): void
+    {
+        $forget = function () {
+            if (app()->bound('request')) {
+                app('request')->attributes->remove(self::MEMO);
+            }
+        };
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     /**
      * @return array<string, string>
      */

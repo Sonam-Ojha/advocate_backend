@@ -65,4 +65,3 @@ require __DIR__.'/admin-business-reports.php';
 require __DIR__.'/admin-control.php';
 // Phase 19: security center and system operations.
 require __DIR__.'/admin-security.php';
-require __DIR__.'/admin-system.php';

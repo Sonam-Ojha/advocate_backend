@@ -66,14 +66,6 @@ class ReviewFixesTest extends TestCase
         $this->assertSame(5, BackupRun::query()->count());
     }
 
-    public function test_changing_the_retention_needs_the_password_again(): void
-    {
-        $admin = $this->systemAdmin();
-        $this->asAdmin($admin, reauth: false)->putJson('/api/v1/admin/system/settings/backups', ['values' => ['retention_days' => 2], 'reason' => 'Less disk'])
-            ->assertForbidden()->assertJsonPath('code', 'reauth_required');
-        $this->asAdmin($admin)->putJson('/api/v1/admin/system/settings/backups', ['values' => ['retention_days' => 2], 'reason' => 'Less disk'])->assertOk();
-    }
-
     public function test_a_database_error_keeps_no_values_from_the_query(): void
     {
         try {

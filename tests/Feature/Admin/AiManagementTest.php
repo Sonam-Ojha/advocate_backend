@@ -133,11 +133,10 @@ class AiManagementTest extends TestCase
         $adjustment = $this->asAdmin($admin)->postJson($url, ['period' => 'day', 'extra_requests' => 2, 'extra_tokens' => 500, 'reason' => 'Court deadline'])
             ->assertCreated()->assertJsonPath('data.in_force', true)->assertJsonPath('data.period_key', '2026-12-12')->json('data.uuid');
 
-        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/ai/usage')->assertOk()
-            ->assertJsonPath('data.daily.request_limit', 3)->assertJsonPath('data.daily.extra_requests', 2)
-            ->assertJsonPath('data.daily.requests', 1)->assertJsonPath('data.daily.remaining_requests', 2)
-            ->assertJsonPath('data.daily.token_limit', null)->assertJsonPath('data.monthly.token_limit', 1000)
-            ->assertJsonPath('data.in_progress', 0);
+        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/ai/status')->assertOk()
+            ->assertJsonPath('data.usage.daily.request_limit', 3)->assertJsonPath('data.usage.daily.extra_requests', 2)
+            ->assertJsonPath('data.usage.daily.requests', 1)->assertJsonPath('data.usage.daily.remaining_requests', 2)
+            ->assertJsonPath('data.usage.daily.token_limit', null)->assertJsonPath('data.usage.monthly.token_limit', 1000);
         $this->withHeaders($this->bearer($advocate))->postJson('/api/v1/ai/conversations', ['content' => 'Two'])->assertCreated();
 
         $this->assertSame(1, NotificationDelivery::query()->where('user_id', $advocate->id)->where('kind', 'ai_usage.extra_day')->where('channel', 'in_app')->count());
@@ -155,8 +154,8 @@ class AiManagementTest extends TestCase
         $this->asAdmin($admin)->postJson("/api/v1/admin/ai/adjustments/{$adjustment}/cancel", ['reason' => 'Added by mistake'])->assertOk()
             ->assertJsonPath('data.in_force', false)->assertJsonPath('data.cancel_reason', 'Added by mistake');
         $this->asAdmin($admin)->postJson("/api/v1/admin/ai/adjustments/{$adjustment}/cancel", ['reason' => 'Twice'])->assertNotFound();
-        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/ai/usage')->assertJsonPath('data.daily.request_limit', 1)
-            ->assertJsonPath('data.daily.remaining_requests', 0);
+        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/ai/status')->assertJsonPath('data.usage.daily.request_limit', 1)
+            ->assertJsonPath('data.usage.daily.remaining_requests', 0);
 
         // A day adjustment does not carry over to tomorrow.
         $this->asAdmin($admin)->postJson($url, ['period' => 'day', 'extra_requests' => 5, 'reason' => 'One day only'])->assertCreated();
@@ -272,7 +271,6 @@ class AiManagementTest extends TestCase
         $viewer = $this->adminWith(['ai.view']);
         $support = $this->adminWith('support_admin');
         $advocate = $this->practiceOwner();
-        $client = $this->makeUser(PlatformRole::Client);
 
         $this->asAdmin($viewer)->getJson('/api/v1/admin/ai/health')->assertOk();
         $this->asAdmin($viewer)->getJson("/api/v1/admin/ai/users/{$advocate->uuid}/usage")->assertOk();
@@ -284,9 +282,8 @@ class AiManagementTest extends TestCase
         $this->asAdmin($support)->getJson('/api/v1/admin/ai/health')->assertForbidden()->assertJsonPath('code', 'permission_denied');
         $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/admin/ai/health')->assertForbidden()->assertJsonPath('code', 'admin_web_only');
 
-        // The advocate's own usage (app and web); clients have no AI assistant.
-        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/ai/usage')->assertOk()
-            ->assertJsonStructure(['data' => ['daily' => ['requests', 'request_limit', 'remaining_requests', 'resets_at'], 'monthly', 'in_progress', 'timezone']]);
-        $this->withHeaders($this->bearer($client))->getJson('/api/v1/ai/usage')->assertForbidden();
+        // The advocate's own usage is `usage` in GET /ai/status.
+        $this->withHeaders($this->bearer($advocate))->getJson('/api/v1/ai/status')->assertOk()
+            ->assertJsonStructure(['data' => ['usage' => ['daily' => ['requests', 'request_limit', 'remaining_requests', 'resets_at'], 'monthly']]]);
     }
 }

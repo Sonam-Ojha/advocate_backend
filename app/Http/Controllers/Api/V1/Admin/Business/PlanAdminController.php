@@ -138,12 +138,6 @@ class PlanAdminController extends Controller
         return ApiResponse::success($this->detail($record), __('subscriptions_admin.plan_archived'));
     }
 
-    /** GET /admin/plans/{plan}/versions */
-    public function versions(string $plan): JsonResponse
-    {
-        return ApiResponse::success(['items' => $this->versionList($this->find($plan))]);
-    }
-
     /** GET /admin/plans/{plan}/invitations */
     public function invitations(Request $request, string $plan): JsonResponse
     {

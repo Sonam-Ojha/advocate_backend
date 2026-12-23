@@ -17,6 +17,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 ])]
 class AiUserSetting extends Model
 {
+    /** Request attribute where AiUsage::userSettings() keeps each user's row for the rest of the request. */
+    public const MEMO = 'legalworkspace.ai_user_settings';
+
+    /** Any save or delete makes the next read fresh. */
+    protected static function booted(): void
+    {
+        $forget = function () {
+            if (app()->bound('request')) {
+                app('request')->attributes->remove(self::MEMO);
+            }
+        };
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     /**
      * @return array<string, string>
      */

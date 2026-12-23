@@ -43,7 +43,19 @@ class AiUsage
 
     public function userSettings(User $user): AiUserSetting
     {
-        return AiUserSetting::query()->firstOrNew(['user_id' => $user->id]);
+        // Read once per web request (never memoized in a queue worker, whose request lives as long as the worker).
+        $request = app()->bound('request') && (! app()->runningInConsole() || app()->runningUnitTests()) ? app('request') : null;
+        $memo = $request?->attributes->get(AiUserSetting::MEMO, []) ?? [];
+        if (isset($memo[$user->id])) {
+            return $memo[$user->id];
+        }
+        $row = AiUserSetting::query()->firstOrNew(['user_id' => $user->id]);
+        if ($request !== null) {
+            $memo[$user->id] = $row;
+            $request->attributes->set(AiUserSetting::MEMO, $memo);
+        }
+
+        return $row;
     }
 
     /** @return array<string, ?int> */

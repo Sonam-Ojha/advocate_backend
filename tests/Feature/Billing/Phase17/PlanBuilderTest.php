@@ -102,7 +102,7 @@ class PlanBuilderTest extends TestCase
         $this->assertSame(10, $subscription->fresh()->terms()->limitValues()['active_cases']);
         // A name-only change makes no new version.
         $this->patchJson("/api/v1/admin/plans/{$plan->uuid}", ['name' => 'Pro'])->assertOk()->assertJsonPath('data.current_version.version', 2);
-        $this->getJson("/api/v1/admin/plans/{$plan->uuid}/versions")->assertOk()->assertJsonCount(2, 'data.items');
+        $this->getJson("/api/v1/admin/plans/{$plan->uuid}")->assertOk()->assertJsonCount(2, 'data.versions');
         $this->assertSame(2, $plan->fresh()->currentVersion()->version);
     }
 

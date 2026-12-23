@@ -3,7 +3,6 @@
 namespace Tests\Feature\Phase19\System;
 
 use App\Enums\BackupStatus;
-use App\Models\AdminAuditLog;
 use App\Models\BackupRun;
 use App\Models\ErrorGroup;
 use App\Models\HealthCheckRun;
@@ -116,24 +115,6 @@ class SystemHealthTest extends TestCase
         $this->assertSame(['disk' => ['from' => 'critical', 'to' => 'ok']], $recovered->changes);
         $this->assertSame(1, $this->notices('system_health_recovered', $admin));
         $this->assertSame(5, HealthCheckRun::query()->count());
-    }
-
-    public function test_console_shows_the_latest_run_and_runs_on_demand_with_an_audit_entry(): void
-    {
-        $this->asAdmin($this->systemAdmin());
-        $this->getJson('/api/v1/admin/system/health')->assertOk()->assertJsonPath('data.latest', null)
-            ->assertJsonPath('data.checks', SystemHealth::CHECKS);
-
-        $response = $this->postJson('/api/v1/admin/system/health/run')->assertOk()
-            ->assertJsonPath('data.latest.status', 'ok')->assertJsonPath('data.latest.trigger', 'manual')
-            ->assertJsonPath('data.latest.checks.database.status', 'ok');
-        $this->assertCount(1, $response->json('data.history'));
-        $this->assertNotNull($response->json('data.heartbeat_at'));
-        $this->assertSame(1, AdminAuditLog::query()->where('action', 'system.health.run')->count());
-
-        $viewer = $this->adminWith(['system.view']);
-        $this->asAdmin($viewer)->getJson('/api/v1/admin/system/health')->assertOk();
-        $this->asAdmin($viewer)->postJson('/api/v1/admin/system/health/run')->assertForbidden();
     }
 
     public function test_commands_beat_check_and_prune(): void

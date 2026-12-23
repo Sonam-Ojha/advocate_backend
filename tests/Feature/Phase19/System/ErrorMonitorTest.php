@@ -3,7 +3,6 @@
 namespace Tests\Feature\Phase19\System;
 
 use App\Enums\ErrorGroupStatus;
-use App\Models\AdminAuditLog;
 use App\Models\ErrorGroup;
 use App\Models\ErrorOccurrence;
 use App\Models\User;
@@ -174,10 +173,7 @@ class ErrorMonitorTest extends TestCase
         $group = ErrorGroup::query()->sole();
         $this->assertSame(1, $this->notices('system_error_alert', $admin));
 
-        $this->asAdmin($admin)->postJson("/api/v1/admin/system/errors/{$group->uuid}/status", ['status' => 'resolved', 'note' => 'Fixed lookup'])
-            ->assertOk()->assertJsonPath('data.status', 'resolved')->assertJsonPath('data.status_note', 'Fixed lookup');
-        $audit = AdminAuditLog::query()->where('action', 'system.error.status')->sole();
-        $this->assertSame(['status' => 'open'], $audit->changes['before']);
+        $group->forceFill(['status' => ErrorGroupStatus::Resolved])->save();
 
         // Back within the hour: open again (regression), no second notice yet.
         $this->app['auth']->forgetGuards();
@@ -201,35 +197,6 @@ class ErrorMonitorTest extends TestCase
         $this->assertSame(ErrorGroupStatus::Ignored, $group->refresh()->status);
         $this->assertSame(4, $group->count);
         $this->assertSame(2, $this->notices('system_error_alert', $admin));
-    }
-
-    public function test_console_lists_filters_and_shows_groups_without_personal_data(): void
-    {
-        $this->getJson('/api/v1/_phase19/boom');
-        $this->postJson('/api/v1/client-errors', ['source' => 'app', 'message' => 'Image picker crashed', 'platform' => 'ios']);
-        $admin = $this->systemAdmin();
-
-        $this->asAdmin($admin);
-        $list = $this->getJson('/api/v1/admin/system/errors')->assertOk()->assertJsonPath('data.pagination.total', 2)
-            ->assertJsonPath('data.summary.open', 2)->assertJsonPath('data.summary.new_24h', 2);
-        $this->assertEqualsCanonicalizing(['server', 'app'], array_column($list->json('data.items'), 'source'));
-        $this->getJson('/api/v1/admin/system/errors?source=app')->assertOk()->assertJsonPath('data.pagination.total', 1)
-            ->assertJsonPath('data.items.0.message', 'Image picker crashed');
-        $this->getJson('/api/v1/admin/system/errors?search=picker%25')->assertOk()->assertJsonPath('data.pagination.total', 0);
-        $this->getJson('/api/v1/admin/system/errors?status=resolved')->assertOk()->assertJsonPath('data.pagination.total', 0);
-
-        $uuid = ErrorGroup::query()->where('source', 'server')->value('uuid');
-        $detail = $this->getJson("/api/v1/admin/system/errors/{$uuid}")->assertOk()
-            ->assertJsonPath('data.occurrences.0.role', 'guest')->assertJsonPath('data.occurrences_24h', 1)->json('data');
-        $this->assertArrayNotHasKey('fingerprint', $detail);
-        $this->assertArrayNotHasKey('user_id', $detail['occurrences'][0]);
-        $this->assertArrayNotHasKey('ip_address', $detail['occurrences'][0]);
-        $this->getJson('/api/v1/admin/system/errors/'.fake()->uuid())->assertNotFound();
-        $this->postJson("/api/v1/admin/system/errors/{$uuid}/status", ['status' => 'closed'])->assertUnprocessable();
-
-        $viewer = $this->adminWith(['system.view']);
-        $this->asAdmin($viewer)->getJson("/api/v1/admin/system/errors/{$uuid}")->assertOk();
-        $this->asAdmin($viewer)->postJson("/api/v1/admin/system/errors/{$uuid}/status", ['status' => 'ignored'])->assertForbidden();
     }
 
     public function test_old_occurrences_are_pruned_and_groups_kept(): void

@@ -8,16 +8,10 @@
 | Contracts: docs/FEATURE_CONTROL.md, docs/COMPLIMENTARY_ACCESS.md, docs/AI_MANAGEMENT.md.
 */
 
-use App\Enums\Permission;
 use App\Http\Controllers\Api\V1\Admin\Platform\AiManagementController;
 use App\Http\Controllers\Api\V1\Admin\Platform\ComplimentaryListController;
 use App\Http\Controllers\Api\V1\Admin\Platform\FeatureControlController;
-use App\Http\Controllers\Api\V1\Ai\AiUsageStatusController;
 use Illuminate\Support\Facades\Route;
-
-// ── An advocate's own AI usage and what is left (web and app) ──
-Route::middleware(['permission:'.Permission::UseAiAssistant->value, 'subscription'])
-    ->get('ai/usage', [AiUsageStatusController::class, 'show'])->name('ai.usage');
 
 Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(function () {
     // Feature control (D5). Static paths before {feature}.

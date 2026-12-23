@@ -20,7 +20,6 @@ Route::prefix('admin')->name('admin.')->middleware('throttle:admin-api')->group(
         Route::post('{plan}/duplicate', 'duplicate')->whereUuid('plan')->middleware('admin:plans.edit')->name('duplicate');
         Route::post('{plan}/status', 'status')->whereUuid('plan')->middleware('admin:plans.edit')->name('status');
         Route::post('{plan}/archive', 'archive')->whereUuid('plan')->middleware(['admin:plans.edit', 'admin.reauth'])->name('archive');
-        Route::get('{plan}/versions', 'versions')->whereUuid('plan')->middleware('admin:plans.view')->name('versions');
         Route::get('{plan}/invitations', 'invitations')->whereUuid('plan')->middleware('admin:plans.view')->name('invitations.index');
         Route::post('{plan}/invitations', 'invite')->whereUuid('plan')->middleware('admin:plans.edit')->name('invitations.store');
         Route::delete('{plan}/invitations/{invitation}', 'revokeInvitation')->whereUuid(['plan', 'invitation'])

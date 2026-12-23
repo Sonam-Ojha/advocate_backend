@@ -17,7 +17,6 @@ final class FeatureRouteMap
         'api.v1.chat.heartbeat',
         'api.v1.chat.unread',
         'api.v1.ai.status',
-        'api.v1.ai.usage',
     ];
 
     /** @var array<string, UsageFeature> prefix => feature (sorted longest first on use) */
