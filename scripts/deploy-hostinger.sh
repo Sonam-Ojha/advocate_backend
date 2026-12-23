@@ -54,6 +54,11 @@ if [[ ! -f .env ]]; then
   [[ -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASS" ]] || die "All three values are needed"
   [[ "$DB_PASS" != *[\'\\]* ]] || die "Use a database password without ' or \\"
 
+  echo "If this database was already used by the app (for example from a laptop), paste the APP_KEY of that .env:"
+  echo "saved provider keys can only be read with it. For a new database just press Enter."
+  read -rsp "APP_KEY (hidden, optional): " OLD_KEY </dev/tty; echo
+  [[ -z "$OLD_KEY" || "$OLD_KEY" =~ ^base64:[A-Za-z0-9+/]{43}=$ ]] || die "That is not an APP_KEY (base64:...)"
+
   umask 077
   cp .env.example .env.new
   while IFS='=' read -r k v; do [[ -n "$k" ]] && set_env "$k" "$v"; done <<VARS
@@ -81,7 +86,7 @@ VARS
   set_env DB_DATABASE "$DB_NAME"
   set_env DB_USERNAME "$DB_USER"
   set_env DB_PASSWORD "'$DB_PASS'"
-  set_env APP_KEY "base64:$("$PHP" -r 'echo base64_encode(random_bytes(32));')"
+  set_env APP_KEY "${OLD_KEY:-base64:$("$PHP" -r 'echo base64_encode(random_bytes(32));')}"
   DB_CHECK_HOST="${DB_HOST:-localhost}" DB_CHECK_PORT="${DB_PORT:-3306}" N="$DB_NAME" U="$DB_USER" P="$DB_PASS" "$PHP" -r '
     try { new PDO("mysql:host=".getenv("DB_CHECK_HOST").";port=".getenv("DB_CHECK_PORT").";dbname=".getenv("N"), getenv("U"), getenv("P")); }
     catch (Throwable $e) { fwrite(STDERR, $e->getMessage()."\n"); exit(1); }' \
@@ -93,6 +98,19 @@ fi
 log "Preparing the application"
 "$PHP" artisan config:clear >/dev/null
 "$PHP" artisan package:discover
+
+# Some migrations delete data, so a dump is taken first; without a good dump nothing is migrated.
+log "Backing up the database"
+env_value() { local v; v="$(grep -m1 "^$1=" .env | cut -d= -f2-)"; v="${v#\'}"; printf '%s' "${v%\'}"; }
+DUMP_BIN="$(command -v mariadb-dump || command -v mysqldump || true)"
+[[ -n "$DUMP_BIN" ]] || die "mysqldump not found; nothing was migrated"
+BACKUP_DIR="$SITE_DIR/db_backups"; mkdir -p "$BACKUP_DIR"; chmod 700 "$BACKUP_DIR"
+BACKUP="$BACKUP_DIR/before_migrate_$(date +%Y%m%d%H%M%S).sql.gz"
+(umask 077; MYSQL_PWD="$(env_value DB_PASSWORD)" "$DUMP_BIN" --single-transaction --no-tablespaces \
+  -h "$(env_value DB_HOST)" -P "$(env_value DB_PORT)" -u "$(env_value DB_USERNAME)" "$(env_value DB_DATABASE)" | gzip > "$BACKUP") \
+  || die "The backup failed; nothing was migrated"
+echo "Saved: $BACKUP"
+
 "$PHP" artisan migrate --seed --force
 "$PHP" artisan storage:link --force >/dev/null || true
 "$PHP" artisan config:cache
