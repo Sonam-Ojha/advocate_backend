@@ -9,6 +9,7 @@ use App\Enums\SmsDeliveryStatus;
 use App\Models\SmsDelivery;
 use App\Services\Otp\LogOtpSender;
 use App\Services\Otp\OtpDeliveryException;
+use App\Services\Otp\OtpDeliveryResult;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Tests\Support\AuthTestHelpers;
@@ -104,5 +105,75 @@ class LogOtpSenderTest extends TestCase
         $failed = SmsDelivery::first();
         $this->assertSame(SmsDeliveryStatus::Failed, $failed->status);
         $this->assertSame('log_driver_in_production', $failed->error_code);
+    }
+
+    public function test_demo_numbers_sign_in_with_the_on_screen_code_in_production_and_no_other_number_does(): void
+    {
+        config([
+            'legalworkspace.auth.otp.expose_test_code' => false,
+            'legalworkspace.auth.otp.demo_phones' => ['+919812345678'],
+            'legalworkspace.auth.mobile_otp_enabled' => true,
+        ]);
+        $demo = $this->makeUser(PlatformRole::Advocate, ['phone' => '+919812345678']);
+        $this->makeUser(PlatformRole::Advocate, ['phone' => '+919812345679']);
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $code = $this->postJson('/api/v1/auth/otp/send', ['phone' => '9812345678', 'purpose' => 'login'])
+            ->assertOk()
+            ->json('data.test_code');
+        $this->assertMatchesRegularExpression('/^\d{6}$/', (string) $code);
+        $this->postJson('/api/v1/auth/otp/login', ['phone' => '9812345678', 'code' => $code])
+            ->assertOk()
+            ->assertJsonPath('data.user.uuid', $demo->uuid);
+
+        $other = $this->postJson('/api/v1/auth/otp/send', ['phone' => '9812345679', 'purpose' => 'login']);
+        $other->assertStatus(500)->assertJsonMissingPath('data.test_code');
+        $this->assertDoesNotMatchRegularExpression('/\b\d{6}\b/', (string) $other->getContent());
+
+        // Unknown number: the same answer as always, without a code.
+        $this->postJson('/api/v1/auth/otp/send', ['phone' => '9812345670', 'purpose' => 'login'])
+            ->assertOk()->assertJsonMissingPath('data.test_code');
+    }
+
+    public function test_a_demo_number_never_opens_a_super_admin_account(): void
+    {
+        config([
+            'legalworkspace.auth.otp.expose_test_code' => false,
+            'legalworkspace.auth.otp.demo_phones' => ['+919812345678'],
+            'legalworkspace.auth.mobile_otp_enabled' => true,
+        ]);
+        $this->makeUser(PlatformRole::SuperAdmin, ['phone' => '+919812345678']);
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $this->postJson('/api/v1/auth/otp/send', ['phone' => '9812345678', 'purpose' => 'login'])
+            ->assertOk()->assertJsonPath('data.test_code', null);
+    }
+
+    public function test_demo_numbers_get_no_on_screen_code_once_a_real_provider_is_set(): void
+    {
+        config([
+            'legalworkspace.auth.otp.expose_test_code' => false,
+            'legalworkspace.auth.otp.demo_phones' => ['+919812345679'],
+            'legalworkspace.auth.mobile_otp_enabled' => true,
+        ]);
+        $this->makeUser(PlatformRole::Advocate, ['phone' => '+919812345679']);
+        $this->app->detectEnvironment(fn () => 'production');
+
+        $provider = new class implements OtpSender
+        {
+            public function send(string $phone, string $code, OtpPurpose $purpose, string $locale): OtpDeliveryResult
+            {
+                return new OtpDeliveryResult('provider', SmsDeliveryStatus::Logged);
+            }
+
+            public function isTestAdapter(): bool
+            {
+                return false;
+            }
+        };
+        $this->app->instance(OtpSender::class, $provider);
+
+        $this->postJson('/api/v1/auth/otp/send', ['phone' => '9812345679', 'purpose' => 'login'])
+            ->assertOk()->assertJsonMissingPath('data.test_code');
     }
 }

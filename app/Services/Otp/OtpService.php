@@ -75,7 +75,7 @@ class OtpService
         $trackingId = (string) Str::uuid();
 
         // A resend replaces a code that could still have been used.
-        $demoCode = $this->exposesTestCode() ? $code : null; // demo mode only: also kept readable in otp_codes.demo_code
+        $demoCode = $this->exposesTestCode($phone) ? $code : null; // demo mode only: also kept readable in otp_codes.demo_code
         $resend = DB::transaction(function () use ($phone, $purpose, $code, $ttl, $ip, $trackingId, $demoCode) {
             $open = OtpCode::query()
                 ->where('phone', $phone)
@@ -101,7 +101,8 @@ class OtpService
 
         $this->events->otpRequested($phone, $purpose, $trackingId, $resend, $deliver);
 
-        if ($deliver) {
+        // Demo numbers read the code on the sign-in screen; there is nothing to send.
+        if ($deliver && ! $this->isDemoPhone($phone)) {
             try {
                 $result = $this->sender->send($phone, $code, $purpose, $locale);
             } catch (OtpDeliveryException $e) {
@@ -115,7 +116,7 @@ class OtpService
         return [
             'expires_in' => $ttl,
             'resend_in' => $cooldown,
-            'test_code' => $deliver && $this->exposesTestCode() ? $code : null,
+            'test_code' => $deliver && $this->exposesTestCode($phone) ? $code : null,
         ];
     }
 
@@ -170,12 +171,26 @@ class OtpService
         return false;
     }
 
-    /** Whether the development adapter may return codes to the client. */
-    public function exposesTestCode(): bool
+    /**
+     * Whether the code for this number may be returned to the client: local / testing with
+     * AUTH_OTP_EXPOSE_TEST_CODE, or a number listed in AUTH_OTP_DEMO_PHONES (any environment).
+     */
+    public function exposesTestCode(string $phone): bool
     {
+        if ($this->isDemoPhone($phone)) {
+            return true;
+        }
+
         return $this->sender->isTestAdapter()
             && (bool) config('legalworkspace.auth.otp.expose_test_code')
             && app()->environment(['local', 'testing']);
+    }
+
+    /** The team's own demo numbers; only until a real SMS provider is configured. */
+    private function isDemoPhone(string $phone): bool
+    {
+        return $this->sender->isTestAdapter()
+            && in_array($phone, (array) config('legalworkspace.auth.otp.demo_phones', []), true);
     }
 
     public function usesTestAdapter(): bool

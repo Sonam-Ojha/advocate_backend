@@ -49,8 +49,8 @@ class OtpController extends Controller
             'resend_in' => $result['resend_in'],
         ];
 
-        if ($this->otp->exposesTestCode()) {
-            // Development test adapter only (never in production).
+        if ($this->otp->exposesTestCode($phone)) {
+            // Development test adapter, or one of the team's demo numbers.
             $data['test_code'] = $result['test_code'];
         }
 

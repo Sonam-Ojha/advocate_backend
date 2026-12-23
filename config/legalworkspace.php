@@ -79,6 +79,10 @@ return [
             // sign-in screens can show it. Ignored unless the driver is "log"
             // and APP_ENV is local or testing.
             'expose_test_code' => (bool) env('AUTH_OTP_EXPOSE_TEST_CODE', false),
+            // Numbers whose code is shown on the sign-in screen in every environment, production included, until a real
+            // SMS provider is set. Anyone who enters such a number can sign in to its account: list only the team's own
+            // demo accounts, in full international form (+919876543210), separated by commas.
+            'demo_phones' => array_values(array_filter(array_map('trim', explode(',', (string) env('AUTH_OTP_DEMO_PHONES', ''))))),
             'length' => (int) env('AUTH_OTP_LENGTH', 6),
             'ttl_minutes' => (int) env('AUTH_OTP_TTL_MINUTES', 10),
             'max_attempts' => (int) env('AUTH_OTP_MAX_ATTEMPTS', 5),
