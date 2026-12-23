@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# =============================================================================
+# deploy-hostinger.sh — first deploy and later updates of the API on Hostinger
+# shared / business hosting (PHP 8.4, MySQL, no Redis, no Reverb).
+#
+# Run on the server over SSH. First run: asks for the database name, user and
+# password (typed hidden, stored only in .env on the server). Later runs: pull,
+# install, migrate and rebuild caches; the existing .env is kept.
+# =============================================================================
+set -euo pipefail
+
+SITE="${SITE:-api-advocate.risodev.com}"
+WEB_APP="${WEB_APP:-advocatemate.risodev.com}"
+COOKIE_DOMAIN="${COOKIE_DOMAIN:-.risodev.com}"
+REPO="${REPO:-https://github.com/Sonam-Ojha/advocate_backend.git}"
+BRANCH="${BRANCH:-main}"
+SITE_DIR="${SITE_DIR:-$HOME/domains/$SITE}"
+APP_DIR="$SITE_DIR/advocate_backend"
+WEB_ROOT="$SITE_DIR/public_html"
+PHP="${PHP:-/opt/alt/php84/usr/bin/php}"
+
+log() { printf '\n==> %s\n' "$*"; }
+die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
+
+[[ -d "$SITE_DIR" ]] || die "$SITE_DIR not found: is this the right server?"
+[[ -x "$PHP" ]] || die "PHP 8.4 not found at $PHP (set PHP=/path/to/php)"
+COMPOSER="${COMPOSER_BIN:-$(command -v composer2 || command -v composer || true)}"
+[[ -n "$COMPOSER" ]] || die "Composer not found"
+
+if [[ -d "$APP_DIR/.git" ]]; then
+  log "Updating the code ($BRANCH)"
+  git -C "$APP_DIR" fetch --depth 1 origin "$BRANCH"
+  git -C "$APP_DIR" checkout -q -B "$BRANCH" FETCH_HEAD
+else
+  log "Downloading the code ($BRANCH)"
+  git clone --depth 1 --branch "$BRANCH" "$REPO" "$APP_DIR"
+fi
+cd "$APP_DIR"
+
+log "Installing PHP packages"
+"$PHP" "$COMPOSER" install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts
+
+set_env() { # KEY VALUE: replaces the line, or adds it; the value is written as is
+  local tmp; tmp="$(mktemp .env.XXXXXX)"
+  K="$1" V="$2" awk 'BEGIN{k=ENVIRON["K"];v=ENVIRON["V"]} index($0,k"=")==1{if(!d)print k"="v;d=1;next} {print} END{if(!d)print k"="v}' .env.new > "$tmp"
+  mv "$tmp" .env.new
+}
+
+if [[ ! -f .env ]]; then
+  log "Database details (hPanel > Databases)"
+  read -rp  "Database name (u..._...): " DB_NAME </dev/tty
+  read -rp  "Database user (u..._...): " DB_USER </dev/tty
+  read -rsp "Database password (hidden): " DB_PASS </dev/tty; echo
+  [[ -n "$DB_NAME" && -n "$DB_USER" && -n "$DB_PASS" ]] || die "All three values are needed"
+  [[ "$DB_PASS" != *[\'\\]* ]] || die "Use a database password without ' or \\"
+
+  umask 077
+  cp .env.example .env.new
+  while IFS='=' read -r k v; do [[ -n "$k" ]] && set_env "$k" "$v"; done <<VARS
+APP_NAME=AdvocateMate
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://$SITE
+LOG_LEVEL=warning
+BRAND_WEBSITE_URL=https://$WEB_APP
+FRONTEND_URLS=https://$WEB_APP
+FRONTEND_APP_URL=https://$WEB_APP
+SANCTUM_STATEFUL_DOMAINS=$WEB_APP
+SESSION_DOMAIN=$COOKIE_DOMAIN
+SESSION_SECURE_COOKIE=true
+SESSION_DRIVER=database
+CACHE_STORE=database
+QUEUE_CONNECTION=database
+BROADCAST_CONNECTION=null
+DB_CONNECTION=mysql
+DB_HOST=${DB_HOST:-localhost}
+DB_PORT=${DB_PORT:-3306}
+AUTH_MOBILE_OTP_ENABLED=false
+DOCUMENTS_OCR_ENGINE=none
+VARS
+  set_env DB_DATABASE "$DB_NAME"
+  set_env DB_USERNAME "$DB_USER"
+  set_env DB_PASSWORD "'$DB_PASS'"
+  set_env APP_KEY "base64:$("$PHP" -r 'echo base64_encode(random_bytes(32));')"
+  DB_CHECK_HOST="${DB_HOST:-localhost}" DB_CHECK_PORT="${DB_PORT:-3306}" N="$DB_NAME" U="$DB_USER" P="$DB_PASS" "$PHP" -r '
+    try { new PDO("mysql:host=".getenv("DB_CHECK_HOST").";port=".getenv("DB_CHECK_PORT").";dbname=".getenv("N"), getenv("U"), getenv("P")); }
+    catch (Throwable $e) { fwrite(STDERR, $e->getMessage()."\n"); exit(1); }' \
+    || { rm -f .env.new; die "Could not sign in to the database; check the three values and run again"; }
+  mv .env.new .env
+  umask 022
+fi
+
+log "Preparing the application"
+"$PHP" artisan config:clear >/dev/null
+"$PHP" artisan package:discover
+"$PHP" artisan migrate --seed --force
+"$PHP" artisan storage:link --force >/dev/null || true
+"$PHP" artisan config:cache
+"$PHP" artisan route:cache
+"$PHP" artisan event:cache
+"$PHP" artisan queue:restart
+
+# Only public/ is served; the code and .env stay outside the web root.
+if [[ "$(readlink "$WEB_ROOT" || true)" != "$APP_DIR/public" ]]; then
+  log "Pointing the site to public/"
+  if [[ -e "$WEB_ROOT" || -L "$WEB_ROOT" ]]; then mv "$WEB_ROOT" "$SITE_DIR/public_html_before_$(date +%Y%m%d%H%M%S)"; fi
+  ln -s "$APP_DIR/public" "$WEB_ROOT"
+fi
+
+log "Checking https://$SITE/api/v1/health"
+curl -sS -m 20 -H 'Accept: application/json' "https://$SITE/api/v1/health" || true
+
+cat <<DONE
+
+
+Deployed commit $(git rev-parse --short HEAD).
+Cron jobs (hPanel > Advanced > Cron Jobs, both every minute):
+  $PHP $APP_DIR/artisan schedule:run
+  $PHP $APP_DIR/artisan queue:work --stop-when-empty --max-time=50 --tries=3
+First Super Admin (run once):
+  cd $APP_DIR && $PHP artisan legalworkspace:create-super-admin
+DONE
