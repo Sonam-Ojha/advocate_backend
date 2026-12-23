@@ -14,15 +14,26 @@ WEB_APP="${WEB_APP:-advocatemate.risodev.com}"
 COOKIE_DOMAIN="${COOKIE_DOMAIN:-.risodev.com}"
 REPO="${REPO:-https://github.com/Sonam-Ojha/advocate_backend.git}"
 BRANCH="${BRANCH:-main}"
-SITE_DIR="${SITE_DIR:-$HOME/domains/$SITE}"
-APP_DIR="$SITE_DIR/advocate_backend"
-WEB_ROOT="$SITE_DIR/public_html"
+# Hostinger keeps a subdomain either in its own folder or inside the main domain's public_html.
+# The code, .env and database dumps always go to a folder that is not served.
+MAIN_DOMAIN="${SITE#*.}"
+NESTED_ROOT="$HOME/domains/$MAIN_DOMAIN/public_html/${SITE%%.*}"
+if [[ -z "${WEB_ROOT:-}" ]]; then
+  if [[ -d "$HOME/domains/$SITE" ]]; then WEB_ROOT="$HOME/domains/$SITE/public_html"; else WEB_ROOT="$NESTED_ROOT"; fi
+fi
+DATA_DIR="${DATA_DIR:-$HOME/apps/$SITE}"
+APP_DIR="$DATA_DIR/advocate_backend"
 PHP="${PHP:-/opt/alt/php84/usr/bin/php}"
 
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 
-[[ -d "$SITE_DIR" ]] || die "$SITE_DIR not found: is this the right server?"
+if [[ ! -e "$WEB_ROOT" && ! -L "$WEB_ROOT" ]]; then
+  echo "Folders on this server:"; ls -d "$HOME"/domains/* "$HOME/domains/$MAIN_DOMAIN/public_html"/*/ 2>/dev/null || true
+  die "Web folder of $SITE not found (looked for $WEB_ROOT); nothing was changed"
+fi
+echo "Web folder: $WEB_ROOT"
+mkdir -p "$DATA_DIR"
 [[ -x "$PHP" ]] || die "PHP 8.4 not found at $PHP (set PHP=/path/to/php)"
 COMPOSER="${COMPOSER_BIN:-$(command -v composer2 || command -v composer || true)}"
 [[ -n "$COMPOSER" ]] || die "Composer not found"
@@ -104,7 +115,7 @@ log "Backing up the database"
 env_value() { local v; v="$(grep -m1 "^$1=" .env | cut -d= -f2-)"; v="${v#\'}"; printf '%s' "${v%\'}"; }
 DUMP_BIN="$(command -v mariadb-dump || command -v mysqldump || true)"
 [[ -n "$DUMP_BIN" ]] || die "mysqldump not found; nothing was migrated"
-BACKUP_DIR="$SITE_DIR/db_backups"; mkdir -p "$BACKUP_DIR"; chmod 700 "$BACKUP_DIR"
+BACKUP_DIR="$DATA_DIR/db_backups"; mkdir -p "$BACKUP_DIR"; chmod 700 "$BACKUP_DIR"
 BACKUP="$BACKUP_DIR/before_migrate_$(date +%Y%m%d%H%M%S).sql.gz"
 (umask 077; MYSQL_PWD="$(env_value DB_PASSWORD)" "$DUMP_BIN" --single-transaction --no-tablespaces \
   -h "$(env_value DB_HOST)" -P "$(env_value DB_PORT)" -u "$(env_value DB_USERNAME)" "$(env_value DB_DATABASE)" | gzip > "$BACKUP") \
@@ -121,7 +132,7 @@ echo "Saved: $BACKUP"
 # Only public/ is served; the code and .env stay outside the web root.
 if [[ "$(readlink "$WEB_ROOT" || true)" != "$APP_DIR/public" ]]; then
   log "Pointing the site to public/"
-  if [[ -e "$WEB_ROOT" || -L "$WEB_ROOT" ]]; then mv "$WEB_ROOT" "$SITE_DIR/public_html_before_$(date +%Y%m%d%H%M%S)"; fi
+  if [[ -e "$WEB_ROOT" || -L "$WEB_ROOT" ]]; then mv "$WEB_ROOT" "$DATA_DIR/web_folder_before_$(date +%Y%m%d%H%M%S)"; fi
   ln -s "$APP_DIR/public" "$WEB_ROOT"
 fi
 
