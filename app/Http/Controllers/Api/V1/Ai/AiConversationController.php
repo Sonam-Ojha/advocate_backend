@@ -84,7 +84,8 @@ class AiConversationController extends Controller
         $kind = AiConversationKind::tryFrom((string) ($data['kind'] ?? '')) ?? AiConversationKind::General;
         $action = AiAction::tryFrom((string) ($data['action'] ?? ''));
         $params = $this->params($data, $action);
-        $language = $data['language'] ?? $this->defaultLanguage($user);
+        // Unless a language is chosen, the answer follows the language of each question.
+        $language = $data['language'] ?? AiPrompts::AUTO;
 
         $attributes = ['kind' => $kind];
         $context = null;
@@ -100,7 +101,7 @@ class AiConversationController extends Controller
 
         $conversation = AiConversation::query()->create([
             'user_id' => $user->id,
-            'title' => $this->title($data['content'] ?? null, $action, $params, $language),
+            'title' => $this->title($data['content'] ?? null, $action, $params, $language === AiPrompts::AUTO ? AiPrompts::resolve($user->preferred_locale ?: app()->getLocale()) : $language),
             'language' => $language,
             'message_count' => 0,
             ...$attributes,
@@ -301,7 +302,10 @@ class AiConversationController extends Controller
         return ['act' => trim((string) $data['params']['act']), 'section' => trim((string) $data['params']['section'])];
     }
 
-    /** @param  array<string, string>  $params */
+    /**
+     * @param  array<string, string>  $params
+     * @param  string  $language  a prepared task's title is in the chat's language (in `auto`, the user's)
+     */
     private function title(?string $content, ?AiAction $action, array $params, string $language): string
     {
         if ($content !== null && trim($content) !== '') {
@@ -309,12 +313,5 @@ class AiConversationController extends Controller
         }
 
         return AiChat::titleFrom(__('ai.action_titles.'.$action?->value, $params, $language));
-    }
-
-    private function defaultLanguage(User $user): string
-    {
-        $locale = $user->preferred_locale ?: app()->getLocale();
-
-        return in_array($locale, AiPrompts::LANGUAGES, true) ? $locale : 'en';
     }
 }

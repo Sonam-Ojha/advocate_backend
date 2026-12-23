@@ -26,6 +26,8 @@ class ReferenceGuardTest extends TestCase
         parent::setUp();
         $this->setUpAuth();
         $this->useMockAi();
+        // These tests cover the removal rule itself, which is off by default (AI_LIBRARY_STRICT_REFERENCES).
+        config(['legalworkspace.ai.library.strict_references' => 'all']);
     }
 
     /** @return list<string> the text of every delta of a streamed answer, in order */

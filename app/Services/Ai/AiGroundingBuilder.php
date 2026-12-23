@@ -45,13 +45,16 @@ class AiGroundingBuilder
         private readonly ProvisionGuard $guard,
     ) {}
 
-    /** @param  array<string, string>  $params */
-    public function build(AiConversation $conversation, ?PracticeContext $context, string $question, ?AiAction $action, array $params, ?string $content = null): AiGrounding
+    /**
+     * @param  array<string, string>  $params
+     * @param  ?string  $language  the answer language of this turn (see AiPrompts::forTurn); the chat's by default
+     */
+    public function build(AiConversation $conversation, ?PracticeContext $context, string $question, ?AiAction $action, array $params, ?string $content = null, ?string $language = null): AiGrounding
     {
         return match ($conversation->kind) {
             AiConversationKind::Case => $this->forCase($conversation, $this->requireContext($context), $question, $action),
             AiConversationKind::Document => $this->forDocument($conversation, $this->requireContext($context), $question, $action),
-            default => $this->forGeneral($conversation, $question, $action, $params, $content),
+            default => $this->forGeneral($conversation, $question, $action, $params, $content, $language ?? (string) $conversation->language),
         };
     }
 
@@ -59,10 +62,11 @@ class AiGroundingBuilder
      * @param  array<string, string>  $params
      * @param  ?string  $content  what the user typed (without a prepared task's instruction)
      */
-    private function forGeneral(AiConversation $conversation, string $question, ?AiAction $action, array $params, ?string $content): AiGrounding
+    private function forGeneral(AiConversation $conversation, string $question, ?AiAction $action, array $params, ?string $content, string $language): AiGrounding
     {
         // A provision whose text the library does not hold is never described by the model.
-        $guard = $this->guard->check($action === null ? $question : $content, $action, $params, (string) $conversation->language);
+        $asked = $action === null ? $question : $content;
+        $guard = $this->guard->check($asked, $action, $params, AiPrompts::resolve($language, $asked));
         if ($guard['direct'] !== null) {
             return new AiGrounding('', [], false, null, fn () => [], $guard['direct']);
         }

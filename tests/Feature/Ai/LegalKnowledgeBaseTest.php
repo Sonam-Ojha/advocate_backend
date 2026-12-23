@@ -254,6 +254,7 @@ class LegalKnowledgeBaseTest extends TestCase
         $this->assertGreaterThan(0, $entry->chunks()->count(), 'split into passages for retrieval');
 
         // Its neutral citation now verifies an answer, with the link to where the text came from.
+        config(['legalworkspace.ai.library.strict_references' => 'all']);
         $this->recordingAi('The rule is restated in 2024 INSC 735. Compare 2024 INSC 748.');
         $advocate = $this->practiceOwner();
         $this->app['auth']->forgetGuards();
@@ -434,6 +435,8 @@ class LegalKnowledgeBaseTest extends TestCase
 
     public function test_a_provision_the_library_has_no_text_of_is_answered_by_the_server_not_by_a_model(): void
     {
+        // The strict rule is off by default (AI_LIBRARY_STRICT_STATUTES); this test covers it switched on.
+        config(['legalworkspace.ai.library.strict_statutes' => true]);
         $ai = $this->recordingAi('Section 210 says something a model made up.');
         app(LegalImports::class)->importCatalogue(null);
         $advocate = $this->practiceOwner();
@@ -486,6 +489,24 @@ class LegalKnowledgeBaseTest extends TestCase
         // The rule can be switched off (AI_LIBRARY_STRICT_STATUTES=false).
         config(['legalworkspace.ai.library.strict_statutes' => false]);
         $ask(['content' => 'dhara 210 kya hai'])->assertJsonPath('data.messages.1.provider', 'mock');
+    }
+
+    public function test_by_default_any_legal_question_is_answered_by_the_model_from_its_knowledge(): void
+    {
+        $ai = $this->recordingAi('Section 376 of the Indian Penal Code punishes rape; it is now section 64 of the Bharatiya Nyaya Sanhita, 2023. See Gurbaksh Singh Sibbia v. State of Punjab.');
+        app(LegalImports::class)->importCatalogue(null);
+        $advocate = $this->practiceOwner();
+
+        $response = $this->withHeaders($this->bearer($advocate))->postJson('/api/v1/ai/conversations', ['content' => 'dhara 376 kya hai'])
+            ->assertCreated()
+            ->assertJsonPath('data.messages.1.status', 'completed')
+            ->assertJsonPath('data.messages.1.provider', 'mock');
+        $this->assertCount(1, $ai->requests);
+        $this->assertStringContainsString('answer fully from your own knowledge', $ai->requests[0]->system);
+        $this->assertStringNotContainsString('do not reproduce or paraphrase it from memory', $ai->requests[0]->system);
+        $this->assertStringNotContainsString('do not state, quote or paraphrase what it says', $ai->lastPrompt());
+        // Nothing is removed from the answer; what the library cannot check is only marked "not verified".
+        $this->assertStringContainsString('Gurbaksh Singh Sibbia', $response->json('data.messages.1.content'));
     }
 
     public function test_library_labels_become_exact_references_and_party_names_match_whole_words_only(): void

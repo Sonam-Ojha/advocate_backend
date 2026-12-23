@@ -109,11 +109,12 @@ class LegalAiStreamingTest extends TestCase
         $this->assertSame(['completed', 'mock', true], [$done['status'], $done['provider'], $done['used_fallback']]);
         $this->assertSame(['failed', 'succeeded'], AiRequest::query()->where('purpose', 'case')->orderBy('id')->pluck('status')->all());
 
-        // A provider that fails after sending text ends the turn as failed (no fallback, partial text dropped).
+        // A provider that fails after sending text ends the turn as failed (no fallback, partial text dropped
+        // from the stored message). With the reference rule off (the default) the first piece was already streamed.
         $this->aiSettings('mock');
         $ai->failAfterPieces = 1;
         $events = $this->events($this->withHeaders($this->bearer($advocate))->postJson('/api/v1/ai/conversations', ['kind' => 'case', 'case' => $case->uuid, 'content' => 'Again?'], self::STREAM));
-        $this->assertSame(['start', 'sources', 'done'], array_column($events, 'event'));
+        $this->assertSame(['start', 'sources', 'delta', 'done'], array_column($events, 'event'));
         $this->assertSame(['failed', 'timeout', null], [end($events)['data']['message']['status'], end($events)['data']['message']['error_code'], end($events)['data']['message']['content']]);
         $this->assertNull(AiMessage::query()->latest('id')->value('content'));
     }
