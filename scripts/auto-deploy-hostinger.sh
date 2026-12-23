@@ -22,6 +22,9 @@ check_app() { # NAME DIR
   local latest deployed failed_sha="" tries=0 script status
   [[ -d "$dir/.git" ]] || { say "$name: $dir not found, skipped"; return; }
   [[ -s "$done_file" ]] || git -C "$dir" rev-parse HEAD > "$done_file"
+  # Background clean-up of one fetch must not collide with the next one ("shallow file has changed since we read it").
+  git -C "$dir" config gc.auto 0
+  git -C "$dir" config maintenance.auto false
 
   latest="$(timeout 60 git -C "$dir" ls-remote origin "refs/heads/$BRANCH" 2>/dev/null | cut -f1)"
   [[ "$latest" =~ ^[0-9a-f]{40}$ ]] || return   # GitHub not reachable: try again next time
