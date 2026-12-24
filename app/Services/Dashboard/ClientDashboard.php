@@ -4,6 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Enums\CaseStatus;
 use App\Enums\HearingStatus;
+use App\Models\Client;
 use App\Models\Document;
 use App\Models\LegalCase;
 use App\Models\User;
@@ -13,10 +14,11 @@ use App\Services\Practice\ClientPortalAccess;
 use Illuminate\Http\Request;
 
 /**
- * Client dashboard. Cases, the next hearing date, case status counts and
- * the advocates come from the cases linked to this account through accepted
- * invitations (ClientPortalAccess: same scope as GET /my/cases). Documents
- * and payments stay "unavailable" until those modules exist.
+ * Client dashboard. Cases, the next hearing date and case status counts come
+ * from the cases linked to this account through accepted invitations
+ * (ClientPortalAccess: same scope as GET /my/cases). The advocates are the
+ * responsible advocate of each linked client record (so a client sees their
+ * advocate before any case is added, 2026-12-23), then those of the cases.
  */
 class ClientDashboard extends DashboardBuilder
 {
@@ -57,14 +59,19 @@ class ClientDashboard extends DashboardBuilder
             ->orderBy('hearings.hearing_time')
             ->first();
 
-        $advocates = $cases
-            ->filter(fn (LegalCase $case) => $case->advocate !== null)
-            ->unique('advocate_id')
-            ->map(fn (LegalCase $case) => [
-                'name' => $case->advocate->name,
-                'practice' => $case->organization?->name,
-                'phone' => $case->advocate->phone,
-                'email' => $case->advocate->email,
+        $records = $user->clientRecords()->whereNull('archived_at')->with(['advocate', 'organization'])->oldest('id')->get();
+        $advocates = $records
+            ->filter(fn (Client $client) => $client->advocate !== null)
+            ->map(fn (Client $client) => ['id' => $client->advocate_id, 'advocate' => $client->advocate, 'practice' => $client->organization?->name])
+            ->concat($cases
+                ->filter(fn (LegalCase $case) => $case->advocate !== null)
+                ->map(fn (LegalCase $case) => ['id' => $case->advocate_id, 'advocate' => $case->advocate, 'practice' => $case->organization?->name]))
+            ->unique('id')
+            ->map(fn (array $row) => [
+                'name' => $row['advocate']->name,
+                'practice' => $row['practice'],
+                'phone' => $row['advocate']->phone,
+                'email' => $row['advocate']->email,
             ])->values();
 
         return [

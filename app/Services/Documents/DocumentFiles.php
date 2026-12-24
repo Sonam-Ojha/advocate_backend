@@ -8,7 +8,9 @@ use App\Jobs\ExtractDocumentText;
 use App\Models\Document;
 use App\Models\DocumentVersion;
 use App\Models\User;
+use App\Support\Api\ApiResponse;
 use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -169,10 +171,17 @@ class DocumentFiles
         $this->disk($version->disk)->deleteDirectory('_ocr-work/'.$version->uuid);
     }
 
-    /** Streams a version: "inline" for previews, "attachment" for downloads. */
+    /**
+     * Streams a version: "inline" for previews, "attachment" for downloads. A file missing from the disk (a copy of the
+     * database without its files, or a lost file) is a plain 404, not a server error.
+     */
     public function response(DocumentVersion $version, string $downloadName, bool $inline): StreamedResponse
     {
         $disposition = $inline ? 'inline' : 'attachment';
+
+        if (! $this->disk($version->disk)->exists($version->path)) {
+            throw new HttpResponseException(ApiResponse::error(__('documents.file_missing'), 'file_missing', 404));
+        }
 
         return $this->disk($version->disk)->response($version->path, $downloadName, [
             'Content-Type' => $version->mime_type,

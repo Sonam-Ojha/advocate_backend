@@ -138,6 +138,9 @@ class Contacts
                 ->where('organizations.status', OrganizationStatus::Active->value)
                 ->pluck('theirs.user_id')->each(fn ($id) => $found->put($id, 'chamber'));
         } elseif ($this->isClient($me)) {
+            // The responsible advocate of each linked client record, before any case is added too (2026-12-23).
+            $me->clientRecords()->whereNull('archived_at')->whereNotNull('advocate_id')->pluck('advocate_id')
+                ->each(fn ($id) => $found->put($id, 'advocate'));
             $cases = $this->portal->cases($me)->get(['cases.id', 'cases.advocate_id']);
             $cases->pluck('advocate_id')->filter()->each(fn ($id) => $found->put($id, 'advocate'));
             DB::table('case_members')->whereIn('case_id', $cases->pluck('id'))->pluck('user_id')

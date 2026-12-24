@@ -96,6 +96,18 @@ class ClientPortalTest extends TestCase
         $this->assertArrayNotHasKey('priority', $response->json('data.case'));
     }
 
+    public function test_client_dashboard_names_the_responsible_advocate_before_any_case(): void
+    {
+        $user = $this->makeUser(PlatformRole::Client);
+        $advocate = $this->practiceOwner(['name' => 'Paridhi Ojha', 'phone' => '+919700000002']);
+        $this->linkedClient($advocate, $user);
+
+        $widgets = $this->withHeaders($this->bearer($user))->getJson('/api/v1/dashboard/client')->assertOk()->json('data.widgets');
+
+        $this->assertSame(0, $widgets['cases']['data']['total']);
+        $this->assertSame([['name' => 'Paridhi Ojha', 'practice' => 'Paridhi Ojha', 'phone' => '+919700000002', 'email' => $advocate->email]], $widgets['advocate']['data']['items']);
+    }
+
     public function test_client_dashboard_uses_linked_cases(): void
     {
         $this->travelTo(now('Asia/Kolkata')->setDate(2026, 12, 8)->setTime(10, 0));

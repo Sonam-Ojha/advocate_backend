@@ -26,6 +26,7 @@ return [
     'folder_not_empty' => 'Move or archive the documents in this folder before deleting it.',
     'folder_name_taken' => 'This case already has a folder with that name.',
     'folder_not_in_case' => 'The selected folder does not belong to this case.',
+    'file_missing' => 'This file is not available on this server.',
     'attributes' => [
         'file' => 'file',
     ],

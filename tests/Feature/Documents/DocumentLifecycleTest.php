@@ -169,6 +169,18 @@ class DocumentLifecycleTest extends TestCase
         $this->assertSame(['downloaded', 'version_restored', 'version_added', 'uploaded'], $types);
     }
 
+    public function test_a_file_missing_from_the_disk_is_a_404_not_a_server_error(): void
+    {
+        $owner = $this->practiceOwner();
+        $headers = $this->bearer($owner);
+        $pdf = $this->uploadOne($headers, $this->caseOf($owner));
+        // A copy of the database without its files, as on a developer's machine.
+        Storage::disk('documents')->delete(DocumentVersion::query()->sole()->path);
+
+        $this->as($headers)->getJson("/api/v1/documents/{$pdf}/preview")->assertNotFound()->assertJsonPath('code', 'file_missing');
+        $this->as($headers)->getJson("/api/v1/documents/{$pdf}/download")->assertNotFound()->assertJsonPath('code', 'file_missing');
+    }
+
     public function test_preview_and_download_are_private_and_typed(): void
     {
         $owner = $this->practiceOwner();

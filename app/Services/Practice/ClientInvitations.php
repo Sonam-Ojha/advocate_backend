@@ -9,6 +9,7 @@ use App\Notifications\Practice\ClientInvitationMail;
 use App\Notifications\Practice\ClientJoinedNotification;
 use App\Services\Reminders\HearingReminders;
 use App\Support\Api\ApiAbort;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
@@ -164,6 +165,48 @@ class ClientInvitations
     public function provenAtRegistration(ClientInvitation $invitation, ?string $otpVerifiedPhone): bool
     {
         return $this->phoneMatches($invitation, $otpVerifiedPhone);
+    }
+
+    /**
+     * Open invitations sent to this mobile number whose client record is active and not linked yet, newest first.
+     *
+     * Owner decision 2026-12-23 ("ikdam easy"): an invited client simply signs in with that number and the OTP, with no
+     * link to paste. The OTP proves the number, as it does when a client registers with the link (provenAtRegistration).
+     *
+     * @return Collection<int, ClientInvitation>
+     */
+    public function openForPhone(?string $phone): Collection
+    {
+        if ($phone === null || $phone === '') {
+            return new Collection;
+        }
+
+        return ClientInvitation::query()
+            ->with(['client', 'organization', 'inviter'])
+            ->where('phone', $phone)
+            ->whereNull('accepted_at')
+            ->whereNull('revoked_at')
+            ->where('expires_at', '>', now())
+            ->whereHas('client', fn ($query) => $query->whereNull('user_id')->whereNull('archived_at'))
+            ->latest('id')
+            ->get();
+    }
+
+    /**
+     * Must run inside a transaction: links an account whose number the OTP just proved to each of these invitations
+     * (each re-checked with its rows locked). Run afterAccept() for every pair after the commit.
+     *
+     * @param  iterable<ClientInvitation>  $invitations
+     * @return list<array{0: ClientInvitation, 1: Client}>
+     */
+    public function claimAll(User $user, iterable $invitations): array
+    {
+        $linked = [];
+        foreach ($invitations as $invitation) {
+            $linked[] = [$invitation, $this->linkAccount($user, $invitation)];
+        }
+
+        return $linked;
     }
 
     /** Inside the registration transaction: links the new account (checks again with the rows locked). */

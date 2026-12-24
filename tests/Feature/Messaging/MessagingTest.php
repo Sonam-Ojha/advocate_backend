@@ -64,6 +64,18 @@ class MessagingTest extends TestCase
         $this->withHeaders($this->bearer($clientUser))->postJson('/api/v1/chat/conversations/direct', ['user' => $otherClient->uuid])->assertForbidden();
     }
 
+    public function test_a_client_finds_their_responsible_advocate_in_contacts_before_any_case(): void
+    {
+        $advocate = $this->practiceOwner(['name' => 'Paridhi Ojha']);
+        $clientUser = $this->portalUser($this->clientOf($advocate), ['name' => 'Raj Kumar Dubey']);
+
+        $this->withHeaders($this->bearer($clientUser))->getJson('/api/v1/chat/contacts')->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.uuid', $advocate->uuid)
+            ->assertJsonPath('data.items.0.relation', 'advocate');
+        $this->directWith($clientUser, $advocate);
+    }
+
     public function test_advocates_need_a_shared_chamber(): void
     {
         $a = $this->practiceOwner();
