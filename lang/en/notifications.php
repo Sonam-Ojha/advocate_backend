@@ -87,6 +87,24 @@ return [
             'title' => 'Hearing cancelled: :case',
             'body' => 'The hearing of :date was cancelled.',
         ],
+        // Morning summary for advocates. `count` = hearings today; `first` = the first hearing's case, `details` its line.
+        'digest' => [
+            'title' => '{1} 1 hearing today|[2,*] :count hearings today',
+            'body' => 'First: :first — :details.',
+        ],
+        'digest_tasks' => [
+            'title' => '{1} 1 hearing today|[2,*] :count hearings today',
+            'body' => 'First: :first — :details. Tasks due today: :tasks.',
+        ],
+        'digest_tasks_only' => [
+            'title' => '{1} 1 task due today|[2,*] :count tasks due today',
+            'body' => 'First: :first.',
+        ],
+        // Past hearings with no outcome recorded; `count` of them, `first` = the oldest one's case and `date`.
+        'outcome_pending' => [
+            'title' => '{1} Add the next date: :first|[2,*] Add the next dates: :count hearings',
+            'body' => '{1} What happened at the hearing of :date? Add it and the next date in one tap.|[2,*] Oldest: :first (:date). Add what happened and the next dates in one tap.',
+        ],
     ],
     // Phase 08. Chamber updates for advocates.
     'chambers' => [

@@ -32,6 +32,8 @@ Schedule::command('legalworkspace:refresh-advocate-statistics')->dailyAt('02:30'
 
 // Hearing reminders (Phase 07): claim the reminders that are due and queue one job each.
 Schedule::command('legalworkspace:send-hearing-reminders')->everyMinute()->withoutOverlapping()->onOneServer();
+// Advocates' morning summary at the practice's local digest time (once per user and day).
+Schedule::command('legalworkspace:send-daily-digest')->everyFifteenMinutes()->withoutOverlapping()->onOneServer();
 
 // Chambers (Phase 08): expire unanswered invitations; recompute chamber statistics (Super Admin analytics).
 Schedule::command('legalworkspace:expire-chamber-invitations')->hourly()->withoutOverlapping()->onOneServer();

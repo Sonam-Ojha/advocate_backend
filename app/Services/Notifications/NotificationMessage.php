@@ -43,7 +43,7 @@ final class NotificationMessage
             return $this->texts[$locale ?? app()->getLocale()]['title'] ?? $this->texts['en']['title'];
         }
 
-        return __("notifications.{$this->kind}.title", $this->params, $locale);
+        return self::line("notifications.{$this->kind}.title", $this->params, $locale);
     }
 
     public function body(?string $locale = null): string
@@ -52,6 +52,21 @@ final class NotificationMessage
             return $this->texts[$locale ?? app()->getLocale()]['body'] ?? $this->texts['en']['body'];
         }
 
-        return __("notifications.{$this->kind}.body", $this->params, $locale);
+        return self::line("notifications.{$this->kind}.body", $this->params, $locale);
+    }
+
+    /**
+     * A notification line: one with a `count` parameter may have plural forms ("{1} 1 hearing today|[2,*] :count
+     * hearings today"); any other line is translated as it is.
+     *
+     * @param  array<string, mixed>  $params
+     */
+    public static function line(string $key, array $params, ?string $locale = null): string
+    {
+        if (isset($params['count']) && is_numeric($params['count'])) {
+            return trans_choice($key, (int) $params['count'], $params, $locale);
+        }
+
+        return __($key, $params, $locale);
     }
 }

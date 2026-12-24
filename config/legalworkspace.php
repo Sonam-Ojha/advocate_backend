@@ -344,6 +344,11 @@ return [
         // Local time (practice timezone) at which reminders go out.
         'send_time' => env('REMINDER_SEND_TIME', '09:00'),
         'client_reminders' => (bool) env('REMINDER_CLIENTS_ENABLED', true),
+        // Morning summary for advocates (local practice time): today's hearings, tasks due today and past hearings
+        // still without an outcome. Sent once, at the first run after this time and before the window closes.
+        'digest_time' => env('REMINDER_DIGEST_TIME', '08:00'),
+        'digest_window_hours' => (int) env('REMINDER_DIGEST_WINDOW_HOURS', 4),
+        'digest_enabled' => (bool) env('REMINDER_DIGEST_ENABLED', true),
         'max_offsets' => 5,
         'max_days_before' => 30,
         // Reminders claimed per scheduler run (every minute).

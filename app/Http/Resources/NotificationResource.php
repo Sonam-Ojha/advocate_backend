@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Services\Notifications\NotificationLink;
+use App\Services\Notifications\NotificationMessage;
 use App\Services\Platform\Campaigns\Campaigns;
 use App\Services\Platform\Campaigns\CampaignTexts;
 use Illuminate\Http\Request;
@@ -35,8 +36,8 @@ class NotificationResource extends JsonResource
         return [
             'id' => $notification->id,
             'kind' => $kind,
-            'title' => $campaign?->localizedTitle() ?? __("{$key}.title", $params),
-            'body' => $campaign?->localizedBody() ?? __("{$key}.body", $params),
+            'title' => $campaign?->localizedTitle() ?? NotificationMessage::line("{$key}.title", $params),
+            'body' => $campaign?->localizedBody() ?? NotificationMessage::line("{$key}.body", $params),
             // Where a tap leads (`type` + uuids) or null; filtered again on the way out.
             'link' => NotificationLink::from((array) ($data['link'] ?? [])) ?: null,
             'read' => $notification->read_at !== null,
